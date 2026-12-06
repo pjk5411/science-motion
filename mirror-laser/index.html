@@ -42,10 +42,15 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
 .legend .ang{border-color:rgba(251,191,36,.6);color:#ffe9a8}
 
 /* ---------- 카메라 준비 ---------- */
-#calib{justify-content:flex-end;padding-bottom:calc(4.6rem + var(--sab))}
-#readyBar{padding:1rem 1.1rem;width:min(94vw,40rem);display:flex;flex-direction:column;gap:.7rem;align-items:center}
-#readyMsg{font-size:1.5rem;font-weight:900;line-height:1.35;color:#fff}
-#readyBar .privacy{margin:0;text-align:center;font-size:.95rem;line-height:1.35;color:#fff;opacity:.85}
+/* 카메라 준비 카드: 화면 맨 위의 얇은 반투명 바 — 가운데·아래 카메라 영상이 가려지지 않게 */
+#calib{justify-content:flex-start;padding-top:calc(.4rem + var(--sat));padding-bottom:calc(4.4rem + var(--sab))}
+#readyBar{width:min(96vw,34rem);display:flex;flex-direction:column;gap:.22rem;align-items:center;
+  padding:.4rem .6rem .36rem;border-radius:.7rem;border:1.5px solid rgba(63,214,255,.55);
+  background:rgba(6,12,22,.72);box-shadow:0 .2rem .8rem rgba(0,0,0,.35)}
+#readyMsg{font-size:1.02rem;font-weight:900;line-height:1.22;color:#fff;text-wrap:balance}
+#readyBar .row{gap:.3rem}
+#readyBar .chip{font-size:.92rem;padding:.16rem .7rem;border-radius:.5rem;line-height:1.2}
+#readyBar .privacy{margin:0;text-align:center;font-size:.66rem;line-height:1.2;color:#fff;opacity:.72}
 
 /* ---------- 게임 화면 ---------- */
 #game{display:none;position:fixed;inset:0;z-index:3}

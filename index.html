@@ -141,16 +141,21 @@ h1 span{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.22e
 .nb:active{background:rgba(56,189,248,.25)}
 .nb svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
-/* 게임 화면 */
+/* 게임 실행 화면: 위쪽 얇은 도구 바(홈 + 실험 이름) + 그 아래 iframe
+   → 홈 버튼이 게임 HUD(SCORE)·하단 멈춤 버튼과 절대 겹치지 않게 띠를 따로 둡니다. */
 #stage{position:fixed;inset:0;display:none;background:#060911;z-index:20}
 #stage.on{display:block}
-#frame{position:absolute;inset:0;width:100%;height:100%;border:0;background:#060911}
-#home{position:absolute;left:12px;bottom:calc(12px + var(--sab));z-index:30;width:42px;height:42px;opacity:.92}
+#chrome{position:absolute;left:0;right:0;top:0;z-index:30;display:flex;align-items:center;gap:8px;
+  height:calc(2.5rem + var(--sat));padding:calc(.25rem + var(--sat)) .5rem .25rem;
+  background:rgba(6,9,17,.97);border-bottom:1px solid rgba(148,163,184,.22)}
+#home{flex:0 0 auto;width:1.9rem;height:1.9rem;opacity:.95}
+#frame{position:absolute;left:0;top:calc(2.5rem + var(--sat));width:100%;
+  height:calc(100% - 2.5rem - var(--sat));border:0;background:#060911}
 #tagbar{
-  position:absolute;left:50%;top:calc(8px + var(--sat));transform:translateX(-50%);z-index:30;
+  flex:1 1 auto;min-width:0;text-align:center;
   font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:var(--dim);
-  padding:5px 10px;border-radius:999px;background:rgba(6,9,17,.72);border:1px solid rgba(148,163,184,.2);
-  pointer-events:none;opacity:.85;white-space:nowrap
+  padding:4px 8px;border-radius:999px;background:rgba(6,9,17,.7);border:1px solid rgba(148,163,184,.2);
+  pointer-events:none;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis
 }
 #toast{position:fixed;left:50%;bottom:calc(68px + var(--sab));transform:translateX(-50%);z-index:40;max-width:88vw;
   padding:10px 14px;font-size:13px;line-height:1.45;text-align:center;opacity:0;pointer-events:none;transition:opacity .25s;
@@ -218,9 +223,11 @@ h1 span{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.22e
 </main>
 
 <div id="stage">
+  <div id="chrome">
+    <button class="nb" id="home" aria-label="실험실로 돌아가기"><svg><use href="#i-home"/></svg></button>
+    <div id="tagbar"></div>
+  </div>
   <iframe id="frame" allow="camera; microphone; fullscreen; autoplay" title="과학 모션 실험"></iframe>
-  <div id="tagbar"></div>
-  <button class="nb" id="home" aria-label="실험실로 돌아가기"><svg><use href="#i-home"/></svg></button>
 </div>
 <div id="toast"></div>
 

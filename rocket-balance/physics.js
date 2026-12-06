@@ -2,13 +2,18 @@
    알짜힘 0 로켓 (EXP-112) — 판정 규칙을 모아 둔 순수 함수 모음
    index.html 과 검증 스크립트(verify)가 같은 함수를 쓰도록 따로 두었습니다.
    ※ 힘의 부호: +x = 화면 오른쪽(→), −x = 화면 왼쪽(←). 단위는 N(뉴턴).
-   ※ 팔: 왼팔을 뻗으면 +x(오른쪽)로 미는 힘, 오른팔을 뻗으면 −x(왼쪽)로 미는 힘.
-     (화면 왼쪽에 있는 손으로 로켓을 오른쪽으로 미는 것과 같은 방향)
+   ※ 조작(2안 · 줄다리기): 두 손을 위아래로 들어 힘을 냅니다.
+     - 화면 왼쪽 손을 어깨 위로 들수록 ← 왼쪽 힘(−)
+     - 화면 오른쪽 손을 어깨 위로 들수록 → 오른쪽 힘(+)
+     - 예) 외력이 ← 15N 이면 화면 오른쪽 손을 들어 → 15N 을 만들면 알짜힘 0 N
+   ※ 높이는 어깨너비(sw)로 정규화해 기기·거리와 상관없이 같은 감각이 되게 합니다.
+     - 손목이 어깨 + 0.55·sw 보다 아래 → 0 N
+     - 손목이 어깨 − 0.85·sw (머리 위·만세) → 30 N
    ========================================================================== */
 
-export const MAX_ARM_N = 30;    /* 팔을 완전히 뻗었을 때 한쪽 팔이 내는 힘 */
-export const EXT_NEAR = .85;    /* (어깨~손목 거리)/(어깨너비) — 이보다 가까우면 0 N */
-export const EXT_FAR = 1.45;    /* 이만큼 뻗으면 최대(30 N) */
+export const MAX_HAND_N = 30;   /* 손을 끝까지 들었을 때 한 손이 내는 힘 */
+export const LIFT_LOW = .55;    /* 어깨 + 0.55·sw 아래 = 0 N */
+export const LIFT_HIGH = -.85;  /* 어깨 − 0.85·sw 위 = 최대(30 N) */
 export const TOL_N = 5;         /* 힘의 평형 허용 오차 — |알짜힘| ≤ 5 N */
 export const HOLD_NEED = 1.8;   /* 평형을 유지해야 하는 시간(초) */
 export const GAUGE_N = 36;      /* 아래 알짜힘 게이지의 좌우 끝 값(±36 N) */
@@ -19,15 +24,19 @@ export const DRIFT = {acc: .03, drag: .9};
 
 export function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
 
-/* 어깨~손목 거리를 어깨너비로 나눈 값 → 0(팔을 접음) ~ 1(쭉 뻗음) */
-export function armExtension(wristDist, shoulderW) {
-  if (!(wristDist > 0) || !(shoulderW > 0)) return 0;
-  return clamp((wristDist / shoulderW - EXT_NEAR) / (EXT_FAR - EXT_NEAR), 0, 1);
+/* 어깨·손목의 세로 위치(px) → 0(손을 내림) ~ 1(어깨 위로 끝까지 듦)
+   wristY 가 작을수록 화면 위쪽입니다. */
+export function handLift(wristY, shoulderY, shoulderW) {
+  if (!(shoulderW > 0) || wristY == null || shoulderY == null) return 0;
+  const low = shoulderY + LIFT_LOW * shoulderW;    /* 여기 아래면 0 N */
+  const high = shoulderY + LIFT_HIGH * shoulderW;  /* 여기 위면 최대 */
+  return clamp((low - wristY) / (low - high), 0, 1);
 }
-/* 뻗은 정도 → 그 팔이 내는 힘(N) */
-export function armForceN(e) { return MAX_ARM_N * clamp(e, 0, 1); }
-/* 두 팔의 합력(부호 있는 값): 왼팔 +, 오른팔 − */
-export function myForceN(eL, eR) { return armForceN(eL) - armForceN(eR); }
+/* 든 정도 → 그 손이 내는 힘(N) */
+export function handForceN(lift) { return MAX_HAND_N * clamp(lift, 0, 1); }
+/* 두 손의 합력(부호 있는 값): liftL = 화면 왼쪽 손, liftR = 화면 오른쪽 손
+   → 오른손(+) − 왼손(−) */
+export function myForceN(liftL, liftR) { return handForceN(liftR) - handForceN(liftL); }
 /* 알짜힘 = 외력 + 내 힘 */
 export function netForceN(externalN, myN) { return externalN + myN; }
 export function isBalanced(netN, tol) { return Math.abs(netN) <= (tol == null ? TOL_N : tol); }

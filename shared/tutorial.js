@@ -304,26 +304,30 @@
       c.redArrow = p2 <= .3 ? { x: 0, y: -2.9 } : null;
       return j;
     },
-    /* 알짜힘 0 로켓: 옆으로 뻗은 팔로 반대쪽 미는 힘을 만듦 */
-    rocketArm: function (t, c) {                      /* 오른손을 뻗으면 로켓이 왼쪽으로 밀림 */
-      var p = (t * .34) % 1, j = base(), q;
-      q = sm(Math.min(1, Math.max(0, (p - .12) / .4)));
-      q *= p > .86 ? 1 - sm((p - .86) / .14) : 1;
-      j.re = [.7 + .55 * q, -1.05 + .02 * q];
-      j.rw = [.75 + 1.35 * q, -.5 + .02 * q];
+    /* 알짜힘 0 로켓: 손을 어깨 위로 들수록 그쪽 방향으로 미는 힘이 커짐 */
+    rocketArm: function (t, c) {                      /* 오른손을 들면 → 오른쪽 힘 */
+      var p = (t * .34) % 1, j = base();
+      var q = sm(Math.min(1, Math.max(0, (p - .1) / .45)));
+      q *= p > .88 ? 1 - sm((p - .88) / .12) : 1;
+      var SW = .9, LOW = -1.55 + .55 * SW, HIGH = -1.55 - .85 * SW;
+      j.re = [.72 - .08 * q, -1.0 - .5 * q];
+      j.rw = [.78 - .04 * q, -.45 + (HIGH + .45) * q];
       c.rocket = {x: 0, y: -.62};
-      c.forces = {ext: 20, my: 20 * q, ok: q > .93};
+      c.forces = {ext: 0, my: 30 * q, ok: false};
+      c.gauge = {x: 1.05, y0: LOW, y1: HIGH, k: q};
       c.check = q > .93;
       return j;
     },
-    rocketBalance: function (t, c) {                  /* 두 힘이 같아지면 알짜힘 0 → 초록빛 */
+    rocketBalance: function (t, c) {                  /* 외력 ← 20N, 오른손을 들어 → 20N → 알짜힘 0 */
       var p = (t * .32) % 1, j = base();
-      var q = sm(Math.min(1, Math.max(0, (p - .05) / .28)));
-      var lift = p > .45 ? Math.min(1, (p - .45) / .3) : 0;
-      j.re = [.7 + .55 * q, -1.05]; j.rw = [.75 + 1.35 * q, -.5];
-      j.le = [-.7 - .22 * q, -1.05]; j.lw = [-.75 - .35 * q, -.5];
+      var q = sm(Math.min(1, Math.max(0, (p - .06) / .42)));
+      var lift = p > .5 ? Math.min(1, (p - .5) / .3) : 0;
+      var SW = .9, LOW = -1.55 + .55 * SW, HIGH = -1.55 - .85 * SW;
+      j.re = [.72 - .08 * q, -1.0 - .5 * q];
+      j.rw = [.78 - .04 * q, -.45 + (HIGH + .45) * q];
       c.rocket = {x: 0, y: -.62 - .55 * lift};
-      c.forces = {ext: 20, my: 20 * q, ok: q > .93};
+      c.forces = {ext: -30, my: 30 * q, ok: q > .93};
+      c.gauge = {x: 1.05, y0: LOW, y1: HIGH, k: q};
       c.check = q > .93;
       return j;
     }
@@ -564,23 +568,34 @@
       ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(rkx, rky - rh * .1, rw * .3, 0, 7); ctx.fill();
       ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 2; ctx.stroke();
       if (c.forces) {
-        var fo = c.forces, up = rky - rh * .86, dn = rky + rh * .86;
-        var lenE = S * .35 + fo.ext * S * .05, lenM = S * .35 + fo.my * S * .05;
-        arr(rkx - rh * .55 - lenE, up, rkx - rh * .5, up, '#ff9a3c', 4);
-        ctx.fillStyle = '#ffb877'; ctx.font = '900 ' + Math.round(S * .28) + 'px sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText(Math.round(fo.ext) + 'N', rkx - rh * .55 - lenE * .6, up - S * .16);
-        if (fo.my > .4) {
-          arr(rkx + rh * .5 + lenM, dn, rkx + rh * .45, dn, '#3fd6ff', 4);
-          ctx.fillStyle = '#8fe8ff';
-          ctx.fillText(Math.round(fo.my) + 'N', rkx + rh * .5 + lenM * .6, dn + S * .3);
-        }
+        var fo = c.forces, up = rky - rh * .92, dn = rky + rh * .92;
+        var drawF = function (n, laneY, col, tcol) {
+          var m = Math.abs(n); if (m < .5) return;
+          var sgn = n > 0 ? 1 : -1, len = S * .45 + Math.min(m, 30) * S * .065;
+          arr(rkx + sgn * rh * .5, laneY, rkx + sgn * (rh * .5 + len), laneY, col, 4);
+          ctx.fillStyle = tcol; ctx.font = '900 ' + Math.round(S * .26) + 'px sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText(Math.round(m) + 'N', rkx + sgn * (rh * .5 + len * .6), laneY - S * .18);
+        };
+        drawF(fo.ext, up, '#ff9a3c', '#ffb877');
+        drawF(fo.my, dn, '#3fd6ff', '#8fe8ff');
         if (fo.ok) {
           ctx.strokeStyle = 'rgba(107,241,120,.9)'; ctx.lineWidth = 3;
           ctx.beginPath(); ctx.arc(rkx, rky, rh * .92, 0, 7); ctx.stroke();
           ctx.fillStyle = '#6bf178'; ctx.font = '900 ' + Math.round(S * .3) + 'px sans-serif';
-          ctx.fillText('알짜힘 0 N', rkx, rky + rh * 1.28);
+          ctx.textAlign = 'center';
+          ctx.fillText('알짜힘 0 N', rkx, rky + rh * 1.4);
         }
       }
+    }
+    if (c.gauge) {                                     /* 세로 추력 게이지 (0~30 N) */
+      var gq = c.gauge, gxx = cx + gq.x * S;
+      var gy0 = cy + gq.y0 * S, gy1 = cy + gq.y1 * S, bw = Math.max(7, S * .1), gk = Math.max(0, Math.min(1, gq.k));
+      ctx.fillStyle = 'rgba(6,12,22,.55)'; ctx.fillRect(gxx, gy1, bw, gy0 - gy1);
+      var gfh = (gy0 - gy1) * gk;
+      if (gfh > 1) { ctx.fillStyle = '#3fd6ff'; ctx.fillRect(gxx + 2, gy0 - gfh, bw - 4, gfh); }
+      ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 2; ctx.strokeRect(gxx, gy1, bw, gy0 - gy1);
+      ctx.fillStyle = '#8fe8ff'; ctx.font = '900 ' + Math.round(S * .24) + 'px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(Math.round(30 * gk) + 'N', gxx + bw / 2, gy0 + S * .32);
     }
     if (c.arrow) { ctx.fillStyle = YEL; ctx.font = '900 ' + Math.round(S * .8) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('◀', cx + c.arrow.x * S - .6 * S, cy - .4 * S); }
     if (c.watch) {
