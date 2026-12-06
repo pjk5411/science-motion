@@ -207,7 +207,7 @@ body.embed .hud-box{min-width:4.2rem}
       <b id="tSec">8</b>
       <b id="hWave">1/3</b>
     </div>
-    <p class="guide">반사 레이저를 표적에 맞춰 0.5초 유지!</p>
+    <p class="guide">반사 레이저를 표적에 맞춰 0.65초 유지!</p>
     <div id="banner" class="glass"></div>
   </div>
   <div class="corner">
@@ -291,15 +291,18 @@ const PTS_PRISM = 320;         /* 황금 프리즘 보너스 */
 const COMBO_PTS = 20;          /* 콤보 1당 추가 점수 */
 const COMBO_MAX = 9;           /* 콤보 보너스 상한 */
 const HEAL_COMBO = 6;          /* 6콤보마다 하트 +1 (최대 3개) */
-const CHARGE_S = .45;          /* 표적에 0.45초 유지하면 격파 */
-const CHARGE_DECAY = 1.7;      /* 조준이 벗어나면 충전이 줄어드는 속도(1/초) */
+const CHARGE_S = .65;          /* 표적에 0.65초 붙어 있어야 격파 (정밀 조준) */
+const CHARGE_DECAY = 2.1;      /* 조준이 벗어나면 충전이 줄어드는 속도(1/초) */
 const MIN_MIRROR = .55;        /* 거울 최소 길이 = 어깨너비 × 0.55 (이보다 좁으면 불안정) */
 const ARM_MAX = 40;            /* 표적이 요구하는 거울 기울기 상한(°) — 팔로 만들 수 있는 범위 */
+const R_MIN = 26, R_MAX = 56;  /* 표적 반경(px) — 작을수록 정밀 조준이 필요 */
+/* 웨이브별로 "그 화면에서 팔로 만들 수 있는 최대 기울기"의 몇 할을 요구할지 */
+const WAVE_TILT = [[.42, .62, .50], [.68, .52, .85], [.78, .96, .70, 1.00]];
 const HIT_GAP_MS = 550;        /* 격파 뒤 다음 표적까지 */
 const WAVES = [
-  {name:'WAVE 1 · 쉬운 각도',      count:3, rk:.25,  time:8},
-  {name:'WAVE 2 · 좌우 다양한 각도', count:3, rk:.20,  time:7},
-  {name:'WAVE 3 · 움직이는 표적',   count:4, rk:.16,  time:6}
+  {name:'WAVE 1 · 기본 각도',       count:3, rk:.15,  time:6.5},
+  {name:'WAVE 2 · 큰 각도 · 느린 표적', count:3, rk:.115, time:5.5},
+  {name:'WAVE 3 · 빠른 표적',       count:4, rk:.088, time:4.5}
 ];
 
 const NS = 0, LS = 11, RS = 12, LW = 15, RW = 16, LH = 23, RH = 24, LK = 25, RK = 26, LA = 27, RA = 28, LE = 13, RE = 14;
@@ -1108,59 +1111,83 @@ function startRealGame() {
   AIM = null;
   paintHUD(); paintFit(); paintSound(); paintVoice(); paintFull();
   g.wave = 0; g.roundInWave = 0;
-  banner('WAVE 1 · 쉬운 각도!', 2200);
+  banner(WAVES[0].name + '!', 2200);
   GS.say('시작! 반사된 레이저를 표적 센서에 맞춰요');
   playMusic(0);
   nextTarget();
 }
 function playMusic(i) { if (soundOn) GS.music('mirror', i); }
 
-/* 표적 배치: 지금 내 몸 위치(M)를 기준으로, 팔로 만들 수 있는 기울기 안에서 고름 */
+/* 표적 배치: 지금 내 몸 위치(M)를 기준으로, 팔로 만들 수 있는 기울기 안에서 고름
+   난이도: 이 화면에서 팔로 만들 수 있는 최대 기울기를 먼저 재고, 그 범위를 고르게 써서
+   작은 손목 움직임이 아니라 팔 전체를 크게 기울이게 만듭니다. */
 function makeTarget(w, i, prac) {
   const W = innerWidth, H = innerHeight, pt = playfield()[0];
   const mir = mirrorOf();
   const M = mir ? {x: mir.x, y: mir.y} : {x: W / 2, y: H * .58};
   const sw = B.sw || Math.min(W * .42, H * .22);
+  const wi = Math.min(w, WAVES.length - 1);
   const srcSide = (i % 2 === 0) ? -1 : 1;                 /* −1: 근원이 왼쪽 → 표적은 오른쪽 */
-  /* 레이저 근원: 웨이브가 올라갈수록 화면 가운데 쪽에서 쏘아 거울 기울기를 크게 만듦 */
-  const srcOff = W * [.36, .27, .19][Math.min(w, 2)];
-  const S = {
-    x: clamp(M.x + srcSide * Math.max(srcOff, W * .14), 24, W - 24),
-    y: pt + clamp(H * .028, 10, 34)
-  };
-  const tSide = -srcSide;
-  const dxs = (w === 0 ? [.21, .30, .16] : w === 1 ? [.30, .14, .36, .22] : [.17, .33, .24, .29]);
   /* 표적은 HUD 아래 ~ 머리 위 띠 안에서 고름 (화면 높이에 맞춰 자동으로 늘어남) */
   const yTop = pt + 84;
   const yBot = Math.max(yTop + 30, M.y - Math.max(126, sw * 1.05));
-  const fracs = [0, .34, .67, 1];
-  const want = (w === 0) ? 0 : (i % 3);                 /* 웨이브 1은 높은 표적(쉬움), 2·3은 높낮이를 섞음 */
-  const cands = [];
-  for (let a = 0; a < dxs.length; a++) for (let b = 0; b < fracs.length; b++) {
-    const T = {x: clamp(M.x + tSide * W * dxs[a], 46, W - 46), y: yTop + (yBot - yTop) * fracs[b]};
-    const u = idealMirror(S, M, T), tilt = Math.abs(armTilt(u));
-    const d = norm(sub(M, S)), o = norm(sub(T, M));
-    let n = norm(sub(d, o));
-    if (dot(n, sub(S, M)) < 0) n = mul(n, -1);          /* 법선은 근원 쪽을 향하게 (입사각 계산용) */
-    const th = degOf(angBetween(mul(d, -1), n));
-    let pen = Math.max(0, tilt - ARM_MAX) * 5 + Math.max(0, th - 58) * 3 + Math.max(0, 10 - th) * 2;
-    pen += Math.abs(b - want) * 3;                      /* 원하는 높이에 가까울수록 좋음 */
-    if (w === 0) pen += b * 2;                          /* 웨이브 1은 될수록 높게 = 쉬운 각도 */
-    cands.push({T, pen, tilt});
+  const xPad = Math.max(46, Math.min(W * .14, 70));
+  /* 레이저 근원: 위쪽에서 좌우로 벌어진 정도를 조금씩 바꿔 후보를 만듦 */
+  const srcBase = W * [.34, .28, .21][wi];
+  const cand = [];
+  /* 근원 쪽은 i 홀짝으로 번갈아(좌·우 번갈아 겨냥), 몸이 한쪽으로 치우쳐 그 쪽이 좁으면 반대쪽도 후보에 둠 */
+  for (let si = 0; si < 2; si++) {
+    const sd = si ? -srcSide : srcSide, sidePen = si ? 6 : 0;
+    const Ss = [.8, 1, 1.2].map(k => ({
+      x: clamp(M.x + sd * Math.max(srcBase * k, W * .16), 24, W - 24),
+      y: pt + clamp(H * .028, 10, 34)
+    }));
+    for (const S of Ss) {
+      for (let a = 0; a <= 10; a++) {                     /* 표적 좌우 위치: 0.10 ~ 0.46 W */
+        const fx = .10 + .036 * a;
+        for (let b = 0; b <= 5; b++) {
+          const T = {x: clamp(M.x - sd * W * fx, xPad, W - xPad), y: yTop + (yBot - yTop) * (b / 5)};
+          const u = idealMirror(S, M, T), tilt = armTilt(u);
+          if (Math.abs(tilt) > ARM_MAX - 1) continue;     /* 팔로 못 만드는 각도는 후보에서 뺌 */
+          const d = norm(sub(M, S)), o = norm(sub(T, M));
+          let n = norm(sub(d, o));
+          if (dot(n, sub(S, M)) < 0) n = mul(n, -1);      /* 법선은 근원 쪽을 향하게 (입사각 계산용) */
+          const th = degOf(angBetween(mul(d, -1), n));
+          let pen = Math.max(0, th - 58) * 3 + Math.max(0, 10 - th) * 2;
+          pen += Math.abs(b - 2) * .35 + sidePen;         /* 높이가 한쪽으로 몰리지 않게 */
+          cand.push({S, T, tilt, pen});
+        }
+      }
+    }
   }
+  if (!cand.length) {                                      /* 안전망 */
+    const S = {x: clamp(M.x + srcSide * srcBase, 24, W - 24), y: pt + 20};
+    cand.push({S, T: {x: clamp(M.x - srcSide * W * .3, xPad, W - xPad), y: yTop}, tilt: 0, pen: 0});
+  }
+  /* 이 화면에서 팔로 만들 수 있는 최대 기울기 */
+  const featMax = Math.max(1, ...cand.map(c => Math.abs(c.tilt)));
+  const frac = prac ? .3 : WAVE_TILT[wi][i % WAVE_TILT[wi].length];
+  const want = Math.max(4, featMax * frac);
   let best = null;
-  for (const c of cands) if (!best || c.pen < best.pen - .01) best = c;
-  const T = best.T;
+  for (const c of cand) {
+    const sc = Math.abs(Math.abs(c.tilt) - want) * 6 + c.pen;
+    if (!best || sc < best.sc) best = {S: c.S, T: c.T, sc};
+  }
+  const {S, T} = best;
   const dist = Math.max(80, Math.hypot(T.x - M.x, T.y - M.y));
-  const waveRk = prac ? .27 : WAVES[Math.min(w, WAVES.length - 1)].rk;
-  let r = clamp(dist * waveRk, 40, 96);
-  const prism = !prac && w === 2 && i === WAVES[2].count - 1;
+  const waveRk = prac ? .24 : WAVES[wi].rk;
+  let r = prac ? clamp(dist * waveRk, 34, 66) : clamp(dist * waveRk, R_MIN, R_MAX);
+  const prism = !prac && w === WAVES.length - 1 && i === WAVES[WAVES.length - 1].count - 1;
   if (prism) r *= .88;
   const tg = {x: T.x, y: T.y, baseX: T.x, r, src: S, kind: prism ? 'prism' : 'normal',
-              t: prac ? 999 : WAVES[Math.min(w, 2)].time, tMax: WAVES[Math.min(w, 2)].time,
+              t: prac ? 999 : WAVES[wi].time, tMax: WAVES[wi].time,
               charge: 0, spawn: 0, phase: 0, amp: 0, spd: 0};
-  if (!prac && w === 2 && !prism) {              /* 웨이브 3: 좌우로 움직이는 표적 */
-    tg.amp = W * .05; tg.spd = 1.5 + i * .25;
+  if (!prac && !prism) {
+    if (wi === 1 && i >= 1) {                     /* 웨이브 2 후반: 천천히 흔들리는 표적 */
+      tg.amp = W * .035; tg.spd = .9 + i * .15;
+    } else if (wi === 2) {                        /* 웨이브 3: 빠르게 움직이는 표적 */
+      tg.amp = W * .06; tg.spd = 1.9 + i * .28;
+    }
   }
   return tg;
 }
@@ -1366,9 +1393,9 @@ function quitGame() {
 
 /* ---------- 결과 ---------- */
 function gradeFor(score) {
-  if (score >= 2700) return '🌈 하위헌스·뉴턴급 빛의 마스터';
-  if (score >= 1900) return '뉴턴급 광학 연구원';
-  if (score >= 1000) return '빛의 반사 실험 조교';
+  if (score >= 2300) return '🌈 하위헌스·뉴턴급 빛의 마스터';
+  if (score >= 1500) return '뉴턴급 광학 연구원';
+  if (score >= 800) return '빛의 반사 실험 조교';
   return '새싹 빛 탐험가';
 }
 function finishGame(win) {
