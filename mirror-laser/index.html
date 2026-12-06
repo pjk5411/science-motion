@@ -1168,9 +1168,14 @@ function makeTarget(w, i, prac) {
   const featMax = Math.max(1, ...cand.map(c => Math.abs(c.tilt)));
   const frac = prac ? .3 : WAVE_TILT[wi][i % WAVE_TILT[wi].length];
   const want = Math.max(4, featMax * frac);
+  /* 지금 자세 그대로 맞아 버리는 표적(공짜 명중)은 피함 — 최소한 팔을 이만큼은 움직이게 */
+  const curTilt = mir ? armTilt(mir.u) : 0;
   let best = null;
   for (const c of cand) {
-    const sc = Math.abs(Math.abs(c.tilt) - want) * 6 + c.pen;
+    let dAng = (c.tilt - curTilt) % 180;
+    if (dAng > 90) dAng -= 180;
+    if (dAng < -90) dAng += 180;
+    const sc = Math.abs(Math.abs(c.tilt) - want) * 6 + c.pen + Math.max(0, 7 - Math.abs(dAng)) * 3.5;
     if (!best || sc < best.sc) best = {S: c.S, T: c.T, sc};
   }
   const {S, T} = best;
