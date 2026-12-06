@@ -58,9 +58,11 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
   background:rgba(6,12,22,.66);border:1.5px solid rgba(63,214,255,.3);transition:color .2s,border-color .2s}
 #hCombo.on{color:var(--yel);border-color:rgba(255,210,63,.8)}
 #hud .guide{align-self:center;font-size:.88rem}
-#banner{position:fixed;left:50%;top:calc(10.6rem + var(--sat));transform:translateX(-50%);z-index:6;padding:.5rem 1rem;font-size:1.3rem;font-weight:900;text-align:center;
-  white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .25s}
-#banner.show{opacity:1}
+/* 알림은 HUD 안에 한 줄로 — 플레이 영역(내 몸·입자)을 가리지 않음. far.js 의 고정 위치 규칙보다 우선 */
+#hud #banner{position:static;left:auto;top:auto;right:auto;bottom:auto;transform:none;display:none;
+  max-width:94vw;margin:.15rem auto 0;padding:.32rem .8rem;font-size:.9rem;line-height:1.3;font-weight:900;
+  text-align:center;white-space:normal;pointer-events:none;border-radius:.7rem}
+#hud #banner.show{display:block}
 #game .corner{z-index:6}
 #warnFlash{position:fixed;inset:0;pointer-events:none;z-index:4;opacity:0;
   background:radial-gradient(ellipse at center,rgba(255,77,109,0) 42%,rgba(255,77,109,.62) 100%);transition:opacity .08s}
@@ -87,10 +89,16 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
 #stats small{display:block;font-size:.95rem;font-weight:900;color:var(--yel)}
 #stats b{font-size:1.85rem;font-weight:900;font-variant-numeric:tabular-nums}
 #missLine{width:100%;text-align:center;font-size:1.05rem;font-weight:900;color:#ffd23f;line-height:1.4}
+#missLine .seg{white-space:nowrap}
 #principle{width:100%;text-align:left;background:rgba(56,189,248,.08);border:1.5px solid rgba(56,189,248,.5);border-radius:1rem;padding:.8rem .95rem}
 #principle b{display:block;font-size:1.1rem;color:#7fe3ff;margin-bottom:.25rem}
 #principle p{font-size:1.02rem;line-height:1.5;color:#eaf6ff;word-break:keep-all}
+#principle p.key{margin-top:.4rem;font-weight:900;color:#ffd23f}
 #lesson{font-family:ui-monospace,monospace;font-size:.8rem;letter-spacing:.06em;color:#8fb1c8;text-align:center}
+
+#result .row{flex-wrap:nowrap;gap:.4rem}
+#result .row .btn{font-size:1.3rem;padding:.55rem 1.1rem}
+#game.over .corner{display:none}
 
 /* ---------- ?embed=1 (science 차시 슬라이드 안) ---------- */
 body.embed .ibtn[data-fs]{display:none}
@@ -167,8 +175,8 @@ body.embed .hud-box{min-width:4.6rem}
       <b id="tSec">40</b>
     </div>
     <p class="guide">− 쳐내기 · + 두 손으로 받기</p>
+    <div id="banner" class="glass"></div>
   </div>
-  <div id="banner" class="glass"></div>
   <div class="corner">
     <button class="ibtn" id="btnPause" aria-label="멈춤"></button>
     <button class="ibtn" id="btnFit" aria-label="화면 맞추기"></button>
@@ -202,7 +210,10 @@ body.embed .hud-box{min-width:4.6rem}
       <div><small>최고 기록</small><b id="resBest">0</b></div>
     </div>
     <p id="missLine"></p>
-    <div id="principle"><b>💡 오늘의 원리</b><p>같은 전하(−, −)끼리는 서로 밀어내는 <b>척력</b>이, 다른 전하(+, −)끼리는 서로 끌어당기는 <b>인력</b>이 작용해요. 전자는 (−), 양성자는 (+) 전하를 띠어요.</p></div>
+    <div id="principle"><b>💡 오늘의 원리</b>
+      <p>같은 전하(−, −)끼리는 서로 밀어내고, 다른 전하(+, −)끼리는 서로 끌어당겨요. 전자는 (−), 양성자는 (+) 전하를 띠어요.</p>
+      <p class="key">같은 극 → 척력 · 다른 극 → 인력</p>
+    </div>
     <p id="lesson">중2 과학 · 전기와 자기 [9과14-01] 정전기 · 인력과 척력</p>
     <div class="row">
       <button class="btn" id="againBtn">다시 하기</button>
@@ -255,6 +266,7 @@ const PTS_TWOHAND = 50;        /* 두 손으로 받으면 보너스 */
 const PTS_CLOUD = 300;         /* 번개 구름 격파 */
 const CLOUD_BONUS = 50;        /* 구름을 양손으로 쳤을 때 */
 const COMBO_PTS = 10;          /* 콤보 1당 추가 점수 (최대 9콤보까지) */
+const HEAL_COMBO = 8;          /* 8콤보마다 하트 +1 (최대 3개) — 한 판이 너무 빨리 끝나지 않게 */
 const SWAT_GAP_MS = 320;       /* 한 번 휘두르는 게 여러 번 세지 않게 하는 간격 */
 const CLOUD_HP = 2;            /* 번개 구름은 2번 쳐야 격파 */
 const CLOUD_AT_S = [15, 30];   /* 번개 구름 등장 시각(초, 경과 시간) */
@@ -264,7 +276,7 @@ const HEART_GAP_MS = 450;      /* 하트가 연달아 빠져 한 번에 0이 되
 
 /* 단계: 경과 시간에 따라 입자 빈도·속도·양성자 비율이 올라감 */
 const WAVES = [
-  {at:0,  rate:1.15, proton:.38, speed:1.00, maxAlive:4, name:'WAVE 1 · 천천히 떨어져요'},
+  {at:0,  rate:1.15, proton:.38, speed:1.00, maxAlive:4, name:'WAVE 1 · 천천히'},
   {at:13, rate:1.55, proton:.42, speed:1.18, maxAlive:5, name:'WAVE 2 · 빨라졌어요!'},
   {at:26, rate:1.95, proton:.45, speed:1.36, maxAlive:6, name:'WAVE 3 · 마지막! 집중!'}
 ];
@@ -770,6 +782,8 @@ function paintHUD() {
 }
 
 function startGame() {
+  $('#game').classList.remove('over');
+  $('#hud').style.display = '';
   if (!Tutorial.needs(TUTO)) { startRealGame(); return; }
   show('game'); g = newGame(); paintHUD(); paintFit(); paintSound(); paintFull();
   Tutorial.show({
@@ -787,6 +801,8 @@ function startGame() {
 function startPractice() {
   g = newGame();
   g.state = 'prac';
+  $('#game').classList.remove('over');
+  $('#hud').style.display = '';
   g.prac = {needE:2, needP:2, okE:0, okP:0, cur:null, wait:.7, t:0, i:Math.random() < .5 ? 0 : 1, seq:['e','p','e','p']};
   paintHUD();
   Tutorial.skip(() => { g.state = 'idle'; g.charges = []; Tutorial.done(TUTO); startRealGame(); });
@@ -834,11 +850,13 @@ function practiceTick(dt) {
 function startRealGame() {
   Tutorial.unskip();
   show('game');
+  $('#game').classList.remove('over');
+  $('#hud').style.display = '';
   g = newGame();
   g.state = 'play';
   paintHUD(); paintFit(); paintSound(); paintFull();
   setWave(0);
-  banner('WAVE 1 · (−)는 쳐내고 (+)는 받아요', 2600);
+  banner('WAVE 1 · 시작!', 2200);
   GS.say('시작! 빨간 전자는 쳐내고, 파란 양성자는 받아요');
   playMusic(0);
 }
@@ -872,6 +890,16 @@ function pop(x, y, txt, col, size) { g.pops.push({x, y, t: 0, txt, col: col || '
 function ring(x, y, r0, r1, col, life) { g.fx.push({type:'ring', x, y, r0, r1, col: col || '#ffd23f', t: 0, life: life || .5}); }
 function sparks(x, y, col) { g.fx.push({type:'spark', x, y, r0: 6, r1: 46, n: 10, a0: .3, col: col || '#ffd23f', t: 0, life: .45}); }
 function comboPoints() { return Math.min(Math.max(g.combo - 1, 0), 9) * COMBO_PTS; }
+/* 콤보가 쌓이면 하트를 하나 돌려 줌 (학생들이 조금 더 오래 해 볼 수 있게) */
+function healCheck(x, y) {
+  if (g.state !== 'play') return;
+  if (g.combo > 0 && g.combo % HEAL_COMBO === 0 && g.lives < LIVES) {
+    g.lives++;
+    pop(x, y - 30, '하트 +1', '#ff8fb1', 22);
+    GS.say('하트 회복!', {gap: 3000});
+    paintHUD();
+  }
+}
 
 /* 점수 처리 (state==='prac' 이면 점수 대신 연습 성공으로) */
 function onSwatE(c) {
@@ -887,6 +915,7 @@ function onSwatE(c) {
   pop(c.x, c.y, `+${pts}` + (g.combo >= 2 ? ` ×${g.combo}` : ''), '#6bf178', 24);
   ring(c.x, c.y, 8, 64, '#ffd23f'); sparks(c.x, c.y, '#ffb347');
   sfxSwat(g.combo);
+  healCheck(c.x, c.y);
   if (g.combo === 5 || g.combo === 10) GS.say(`${g.combo}콤보!`, {gap: 2000});
   paintHUD();
 }
@@ -903,6 +932,7 @@ function onCatchP(c, two) {
   pop(c.x, c.y, `+${pts}` + (two ? ' 두 손!' : '') + (g.combo >= 2 ? ` ×${g.combo}` : ''), '#7fe3ff', 24);
   ring(c.x, c.y, 10, 80, '#3fd6ff'); flashWarn(true);
   sfxCatch(g.combo);
+  healCheck(c.x, c.y);
   paintHUD();
 }
 function onSwatP(c) {
@@ -943,6 +973,7 @@ function cloudHit(c, k) {
   ring(c.x, c.y, 20, 170, '#c084fc', .7); sparks(c.x, c.y, '#ffd23f');
   sfxCloudDown(); GS.say('번개 구름 격파!', {gap: 2000});
   c.dead = 1; c.deadT = 0; c.vy = -160; c.vx = 0;
+  healCheck(c.x, c.y);
   paintHUD();
 }
 
@@ -971,7 +1002,7 @@ function spawnCharge(force, prac) {
 function spawnCloud() {
   const r = clamp(B.sw * .5, 52, 112);
   const pt = playfield()[0];
-  const c = {kind:'cloud', r, x: B.cx, y: pt + r * .55 + 6, vx: 0, vy: BASE_FALL * prof.spd * .42,
+  const c = {kind:'cloud', r, x: B.cx, y: pt + r + 8, vx: 0, vy: BASE_FALL * prof.spd * .42,
     age: 0, dead: 0, deadT: 0, lastHit: 0, seed: 0, hp: CLOUD_HP, hands: {}};
   g.charges.push(c);
   banner('⚡ 번개 구름! 양손으로 두 번 쳐내요', 2400);
@@ -1129,6 +1160,7 @@ function quitGame() {
   Tutorial.unskip(); GS.stopMusic();
   g.state = 'idle'; g.charges = []; g.fx = []; g.pops = [];
   $('#pauseOverlay').classList.add('hidden');
+  $('#toast').classList.remove('show');
   stopCam(); show('start'); showRecord();
 }
 
@@ -1142,6 +1174,7 @@ function gradeFor(score) {
 function finishGame(win) {
   if (g.state === 'over') return;
   g.state = 'over';
+  $('#game').classList.add('over');
   GS.stopMusic(); g.charges = [];
   const best = saveRecord(g.score);
   if (win) GS.win(); else GS.over();
@@ -1153,8 +1186,16 @@ function finishGame(win) {
   $('#resCatch').textContent = g.catchN;
   $('#resCombo').textContent = g.bestCombo;
   $('#resBest').textContent = best;
-  $('#missLine').textContent = `(−) 척력 놓침 ${g.missE}회 · (+) 쳐냄 ${g.missP}회` + (g.cloudN ? ` · 번개 격파 ${g.cloudN}회` : '');
+  $('#missLine').innerHTML = [
+    `(−) 척력 놓침 ${g.missE}회`, `(+) 쳐냄 ${g.missP}회`, ...(g.cloudN ? [`번개 격파 ${g.cloudN}회`] : [])
+  ].map(t => `<span class="seg">${t}</span>`).join(' · ');
+  /* 결과 화면 뒤에는 카메라 화면만 남기고 HUD·입자·안내를 지움 */
+  $('#hud').style.display = 'none';
+  $('#banner').classList.remove('show');
+  $('#toast').classList.remove('show');
   stopCam();
+  g.charges = []; g.fx = []; g.pops = [];
+  drawVideo();
   $('#result').style.display = 'flex';
 }
 
