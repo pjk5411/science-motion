@@ -194,8 +194,8 @@ h1 span{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.22e
     <p class="sub">몸을 움직여 과학 원리를 직접 확인하는 <b>중학교 과학 모션 실험실</b>.<br>카메라 앞에 서서 실험을 골라 주세요.</p>
 
     <div class="strip">
-      <div class="stat on"><b id="stReady">1</b><small>READY</small></div>
-      <div class="stat"><b id="stSoon">3</b><small>IN QUEUE</small></div>
+      <div class="stat on"><b id="stReady">4</b><small>READY</small></div>
+      <div class="stat"><b id="stSoon">0</b><small>IN QUEUE</small></div>
       <div class="stat"><b>중1–3</b><small>GRADE RANGE</small></div>
     </div>
 
@@ -212,7 +212,7 @@ h1 span{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.22e
 
     <p class="note"><b>NEW</b> 실험은 계속 늘어나요 · 오른쪽 아래 <b>전체화면</b>을 누르면 교실 TV에서도 크게 실험할 수 있어요<br>
       카메라 영상은 <b>기기 안에서만</b> 처리되고 어디에도 저장·전송되지 않아요</p>
-    <div class="foot"><span>EXP-104 · EXP-108 · EXP-201 · v1.2</span><span>ⓒ SCIENCE MOTION LAB</span></div>
+    <div class="foot"><span>EXP-104 · EXP-108 · EXP-112 · EXP-201 · v1.3</span><span>ⓒ SCIENCE MOTION LAB</span></div>
   </div>
   <div class="corner"><button class="nb" id="hFull" aria-label="전체화면"><svg><use href="#i-full"/></svg></button></div>
 </main>
@@ -245,12 +245,13 @@ const GAMES = [
   { dir: 'charge-smash', code: 'EXP-201', grade: '중2', field: '물리', unit: '전기와 자기',
     icon: '⚛️', sign: '−', accent: '#38bdf8',
     title: '전자의 밀당', desc: '같은 극(−)은 팔로 쳐내고, 다른 극(+)은 두 손으로 받아내기',
-    tags: ['정전기', '인력·척력', '9과14-01'] }
+    tags: ['정전기', '인력·척력', '9과14-01'] },
+  { dir: 'rocket-balance', code: 'EXP-112', grade: '중1', field: '물리', unit: '힘과 운동',
+    icon: '🚀', sign: '0N', accent: '#c084fc',
+    title: '알짜힘 0 로켓', desc: '양팔로 힘을 맞춰 알짜힘 0 N(힘의 평형)을 만들고 로켓을 띄우세요!',
+    tags: ['힘의 평형', '알짜힘'] }
 ];
-const SOON = [
-  { code: 'EXP-112', grade: '중1', field: '물리', unit: '힘과 운동',
-    icon: '⚖️', sign: '0N', accent: '#c084fc', title: '알짜힘 0 로켓', desc: '힘의 평형을 맞춰 로켓을 띄우기' }
-];
+const SOON = [];
 
 const GRADES = ['전체', '중1', '중2', '중3'];
 const FIELDS = ['전체', '물리', '화학', '생명', '지구'];

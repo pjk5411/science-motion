@@ -6,7 +6,9 @@
 - 배포: <https://pjk5411.github.io/science-motion/>
 - 1호 실험: **⚛️ 전자의 밀당** — <https://pjk5411.github.io/science-motion/charge-smash/>
 - 2호 실험: **🧊 분자 운동 댄스** — <https://pjk5411.github.io/science-motion/state-dance/>
-- 수업 차시 슬라이드 임베드: `.../charge-smash/?embed=1` · `.../state-dance/?embed=1`
+- 3호 실험: **🪞 인간 거울 레이저** — <https://pjk5411.github.io/science-motion/mirror-laser/>
+- 4호 실험: **🚀 알짜힘 0 로켓** — <https://pjk5411.github.io/science-motion/rocket-balance/>
+- 수업 차시 슬라이드 임베드: `.../charge-smash/?embed=1` · `.../state-dance/?embed=1` · `.../mirror-laser/?embed=1` · `.../rocket-balance/?embed=1`
 
 ## 폴더 구조
 
@@ -24,6 +26,11 @@ science-motion/
 │  └─ index.html           1호 실험 · 전자의 밀당 (중2 전기와 자기)
 └─ state-dance/
    └─ index.html           2호 실험 · 분자 운동 댄스 (중1 물질의 상태 변화)
+└─ mirror-laser/
+   └─ index.html           3호 실험 · 인간 거울 레이저 (중1 빛과 파동)
+└─ rocket-balance/
+   ├─ index.html           4호 실험 · 알짜힘 0 로켓 (중1 힘과 운동)
+   └─ physics.js           알짜힘·평형 판정 순수 함수 (검증 스크립트가 같이 씁니다)
 ```
 
 ## 실험 추가하는 법

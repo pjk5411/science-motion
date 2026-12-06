@@ -303,6 +303,29 @@
       c.pot = { x: 0, y: -3.3 + 3.3 * Math.min(1, p2 / .8) * Math.min(1, p2 / .8), on: p2 > .3 && p2 < .85 };
       c.redArrow = p2 <= .3 ? { x: 0, y: -2.9 } : null;
       return j;
+    },
+    /* 알짜힘 0 로켓: 옆으로 뻗은 팔로 반대쪽 미는 힘을 만듦 */
+    rocketArm: function (t, c) {                      /* 오른손을 뻗으면 로켓이 왼쪽으로 밀림 */
+      var p = (t * .34) % 1, j = base(), q;
+      q = sm(Math.min(1, Math.max(0, (p - .12) / .4)));
+      q *= p > .86 ? 1 - sm((p - .86) / .14) : 1;
+      j.re = [.7 + .55 * q, -1.05 + .02 * q];
+      j.rw = [.75 + 1.35 * q, -.5 + .02 * q];
+      c.rocket = {x: 0, y: -.62};
+      c.forces = {ext: 20, my: 20 * q, ok: q > .93};
+      c.check = q > .93;
+      return j;
+    },
+    rocketBalance: function (t, c) {                  /* 두 힘이 같아지면 알짜힘 0 → 초록빛 */
+      var p = (t * .32) % 1, j = base();
+      var q = sm(Math.min(1, Math.max(0, (p - .05) / .28)));
+      var lift = p > .45 ? Math.min(1, (p - .45) / .3) : 0;
+      j.re = [.7 + .55 * q, -1.05]; j.rw = [.75 + 1.35 * q, -.5];
+      j.le = [-.7 - .22 * q, -1.05]; j.lw = [-.75 - .35 * q, -.5];
+      c.rocket = {x: 0, y: -.62 - .55 * lift};
+      c.forces = {ext: 20, my: 20 * q, ok: q > .93};
+      c.check = q > .93;
+      return j;
     }
   };
 
@@ -499,6 +522,66 @@
         ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(cx + p.x * S, cy + p.y * S, p.r * S, 0, 7); ctx.fill();
       });
     }
+    if (c.rocket) {                                    /* 알짜힘 0 로켓: 로켓 + 외력/내 힘 화살표 */
+      var rkx = cx + c.rocket.x * S, rky = cy + c.rocket.y * S, rh = S * .82, rw = rh * .44;
+      var arr = function (x0, y0, x1, y1, col, wd) {
+        var a = Math.atan2(y1 - y0, x1 - x0), hd = Math.max(7, wd * 3.2);
+        ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = wd; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1 - Math.cos(a) * hd * .55, y1 - Math.sin(a) * hd * .55); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(x1, y1);
+        ctx.lineTo(x1 - Math.cos(a - .42) * hd, y1 - Math.sin(a - .42) * hd);
+        ctx.lineTo(x1 - Math.cos(a + .42) * hd, y1 - Math.sin(a + .42) * hd);
+        ctx.closePath(); ctx.fill();
+      };
+      /* 불꽃 */
+      if (c.forces && c.forces.ok) {
+        var fg = ctx.createLinearGradient(rkx, rky + rh * .4, rkx, rky + rh * .95);
+        fg.addColorStop(0, 'rgba(255,240,160,.95)'); fg.addColorStop(1, 'rgba(255,120,40,0)');
+        ctx.fillStyle = fg; ctx.beginPath();
+        ctx.moveTo(rkx - rw * .2, rky + rh * .38); ctx.quadraticCurveTo(rkx, rky + rh * .95, rkx + rw * .2, rky + rh * .38);
+        ctx.closePath(); ctx.fill();
+      }
+      /* 날개 */
+      ctx.fillStyle = '#7c5cc4'; ctx.strokeStyle = '#2a1650'; ctx.lineWidth = 2;
+      [-1, 1].forEach(function (s) {
+        ctx.beginPath();
+        ctx.moveTo(rkx + s * rw * .82, rky + rh * .0);
+        ctx.lineTo(rkx + s * rw * .95, rky + rh * .24);
+        ctx.lineTo(rkx + s * rw * .8, rky + rh * .32); ctx.closePath(); ctx.fill(); ctx.stroke();
+      });
+      /* 몸통 */
+      var bg2 = ctx.createLinearGradient(rkx - rw / 2, 0, rkx + rw / 2, 0);
+      bg2.addColorStop(0, '#dfe6f3'); bg2.addColorStop(.45, '#ffffff'); bg2.addColorStop(1, '#b9c6dd');
+      ctx.fillStyle = bg2;
+      ctx.beginPath();
+      ctx.moveTo(rkx, rky - rh * .56);
+      ctx.quadraticCurveTo(rkx + rw * .5, rky - rh * .22, rkx + rw * .5, rky + rh * .08);
+      ctx.lineTo(rkx + rw * .5, rky + rh * .38);
+      ctx.quadraticCurveTo(rkx, rky + rh * .5, rkx - rw * .5, rky + rh * .38);
+      ctx.lineTo(rkx - rw * .5, rky + rh * .08);
+      ctx.quadraticCurveTo(rkx - rw * .5, rky - rh * .22, rkx, rky - rh * .56);
+      ctx.closePath(); ctx.fill(); ctx.strokeStyle = 'rgba(20,28,52,.55)'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(rkx, rky - rh * .1, rw * .3, 0, 7); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 2; ctx.stroke();
+      if (c.forces) {
+        var fo = c.forces, up = rky - rh * .86, dn = rky + rh * .86;
+        var lenE = S * .35 + fo.ext * S * .05, lenM = S * .35 + fo.my * S * .05;
+        arr(rkx - rh * .55 - lenE, up, rkx - rh * .5, up, '#ff9a3c', 4);
+        ctx.fillStyle = '#ffb877'; ctx.font = '900 ' + Math.round(S * .28) + 'px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(Math.round(fo.ext) + 'N', rkx - rh * .55 - lenE * .6, up - S * .16);
+        if (fo.my > .4) {
+          arr(rkx + rh * .5 + lenM, dn, rkx + rh * .45, dn, '#3fd6ff', 4);
+          ctx.fillStyle = '#8fe8ff';
+          ctx.fillText(Math.round(fo.my) + 'N', rkx + rh * .5 + lenM * .6, dn + S * .3);
+        }
+        if (fo.ok) {
+          ctx.strokeStyle = 'rgba(107,241,120,.9)'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(rkx, rky, rh * .92, 0, 7); ctx.stroke();
+          ctx.fillStyle = '#6bf178'; ctx.font = '900 ' + Math.round(S * .3) + 'px sans-serif';
+          ctx.fillText('알짜힘 0 N', rkx, rky + rh * 1.28);
+        }
+      }
+    }
     if (c.arrow) { ctx.fillStyle = YEL; ctx.font = '900 ' + Math.round(S * .8) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('◀', cx + c.arrow.x * S - .6 * S, cy - .4 * S); }
     if (c.watch) {
       var wx = cx + c.watch.x * S, wy = cy + c.watch.y * S;
@@ -603,7 +686,7 @@
   };
 
   /* 시작 화면: 연습을 이미 마쳤어도 다시 해 볼 수 있는 버튼 */
-  var KEYS = {'volleyball': 'volley', 'pose-catch': 'pose', 'mole-foot': 'mole', 'bug-catch': 'bug', 'disaster-escape': 'disaster', 'slack-time': 'slack', 'nag-smash': 'nag', 'wood-chop': 'woodchop', 'mart-sale': 'mart', 'spider-climb': 'spider', 'charge-smash': 'charge', 'state-dance': 'state', 'mirror-laser': 'mirror'};
+  var KEYS = {'volleyball': 'volley', 'pose-catch': 'pose', 'mole-foot': 'mole', 'bug-catch': 'bug', 'disaster-escape': 'disaster', 'slack-time': 'slack', 'nag-smash': 'nag', 'wood-chop': 'woodchop', 'mart-sale': 'mart', 'spider-climb': 'spider', 'charge-smash': 'charge', 'state-dance': 'state', 'mirror-laser': 'mirror', 'rocket-balance': 'rocket'};
   var gk = null; for (var k in KEYS) if (location.pathname.indexOf(k) >= 0) gk = KEYS[k];
   function addRedo() {
     var go = document.getElementById('goBtn');
