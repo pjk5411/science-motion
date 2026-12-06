@@ -86,8 +86,10 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
   #game .corner .ibtn:has(.cap){width:2.35rem;height:2.75rem}
   #game .corner .ibtn svg{width:.95rem;height:.95rem}
   #game .corner .ibtn .cap{font-size:.55rem}
-  #tState{font-size:1.05rem;padding:.2rem .5rem}
-  .glabel{font-size:.55rem}
+  #tState{font-size:.92rem;padding:.15rem .4rem}
+  #hCombo{font-size:.8rem;padding:.04rem .24rem}
+  #hud .srow{gap:.25rem}
+  .glabel{font-size:.5rem}
 }
 #warnFlash{position:fixed;inset:0;pointer-events:none;z-index:4;opacity:0;
   background:radial-gradient(ellipse at center,rgba(255,77,109,0) 42%,rgba(255,77,109,.62) 100%);transition:opacity .08s}
@@ -267,7 +269,7 @@ body.embed .hud-box{min-width:4.2rem}
     <p id="missLine"></p>
     <div id="principle"><b>💡 오늘의 원리</b>
       <p>온도가 높아져 열에너지를 흡수하면 분자 운동이 활발해져 고체→액체→기체로 변해요!</p>
-      <p class="key">온도 ↑ → 분자 운동 ↑ · 고체 &lt; 액체 &lt; 기체</p>
+      <p class="key">온도 ↑ → 분자 운동 ↑ · 고체&lt;액체&lt;기체</p>
     </div>
     <p id="lesson">중1 과학 · 물질의 상태 변화 · 분자 운동</p>
     <div class="row">
@@ -872,7 +874,7 @@ function paintHUD() {
     cold = true;
     if (e.phase === 'warn') {
       el.textContent = '❄️ 급속 냉각!';
-      label = '곧 얼어붙어요!';
+      label = '곧 얼어요!';
       pct = e.t / WARN_S * 100;
     } else {
       el.textContent = '❄️ 얼어붙어요!';
