@@ -64,6 +64,13 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
   text-align:center;white-space:normal;pointer-events:none;border-radius:.7rem}
 #hud #banner.show{display:block}
 #game .corner{z-index:6}
+/* 폭 380px 이하 폰(360dp 등)에서도 하단 버튼 5개가 한 줄에 다 들어가게 — 5개 모두 같은 크기로 줄임 */
+@media (max-width:380px){
+  #game .corner{right:.6rem;gap:.3rem}
+  #game .corner .ibtn:has(.cap){width:2.35rem;height:2.75rem}
+  #game .corner .ibtn svg{width:.95rem;height:.95rem}
+  #game .corner .ibtn .cap{font-size:.55rem}
+}
 #warnFlash{position:fixed;inset:0;pointer-events:none;z-index:4;opacity:0;
   background:radial-gradient(ellipse at center,rgba(255,77,109,0) 42%,rgba(255,77,109,.62) 100%);transition:opacity .08s}
 #warnFlash.on{opacity:.5}
@@ -181,6 +188,7 @@ body.embed .hud-box{min-width:4.6rem}
     <button class="ibtn" id="btnPause" aria-label="멈춤"></button>
     <button class="ibtn" id="btnFit" aria-label="화면 맞추기"></button>
     <button class="ibtn" id="btnSound" aria-label="효과음"></button>
+    <button class="ibtn" id="btnVoice" aria-label="음성 안내"></button>
     <button class="ibtn" id="btnFull" data-fs aria-label="전체화면"></button>
   </div>
 </section>
@@ -367,6 +375,8 @@ const ICON = {
   exit:'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M9 4v5H4M15 4v5h5M15 20v-5h5M9 20v-5H4"/></svg>',
   sound:'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.8 6a8.5 8.5 0 0 1 0 12"/></svg>',
   mute:'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M17 9l5 6M22 9l-5 6"/></svg>',
+  voice:'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4.6 4.8h14.8v10.2h-8.3L7 18.8v-3.8H4.6z"/><path d="M8.6 8.6h6.8M8.6 11.8h4.2"/></svg>',
+  voiceOff:'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4.6 4.8h14.8v10.2h-8.3L7 18.8v-3.8H4.6z"/><path d="M9.7 8.4l4.6 4.6M14.3 8.4l-4.6 4.6"/></svg>',
   fitAll:'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="3" y="6" width="18" height="12" rx="2"/></svg>',
   fitFill:'<svg viewBox="0 0 24 24" width="26" height="26"><rect x="3" y="6" width="18" height="12" rx="2" fill="currentColor"/></svg>'
 };
@@ -437,6 +447,20 @@ function toggleSound() {
   if (!soundOn) GS.stopMusic();
   else if (g.state === 'play') GS.music('charge', g.wave);
   paintSound();
+}
+/* 음성 안내만 따로 켜고 끔 — 효과음·배경음(소리 버튼)과 별개 */
+function paintVoice() {
+  const on = GS.isVoiceEnabled();
+  setIcon('#btnVoice', on ? 'voice' : 'voiceOff', '음성');
+  $('#btnVoice').classList.toggle('off', !on);
+}
+function toggleVoice() {
+  const on = !GS.isVoiceEnabled();
+  GS.setVoiceEnabled(on);
+  paintVoice();
+  if (!on) return;                                   /* 버튼이 빨갛게 바뀌는 것으로 알려 줌 (소리 버튼과 같음) */
+  if (!soundOn) { toast('소리 버튼도 켜야 음성이 들려요'); return; }
+  GS.say('음성 안내를 켰어요');
 }
 document.addEventListener('click', e => {
   if (e.target.closest && e.target.closest('button')) beep(740, .06, 'triangle');
@@ -785,7 +809,7 @@ function startGame() {
   $('#game').classList.remove('over');
   $('#hud').style.display = '';
   if (!Tutorial.needs(TUTO)) { startRealGame(); return; }
-  show('game'); g = newGame(); paintHUD(); paintFit(); paintSound(); paintFull();
+  show('game'); g = newGame(); paintHUD(); paintFit(); paintSound(); paintVoice(); paintFull();
   Tutorial.show({
     title: '전자의 밀당 · 연습',
     steps: [
@@ -854,7 +878,7 @@ function startRealGame() {
   $('#hud').style.display = '';
   g = newGame();
   g.state = 'play';
-  paintHUD(); paintFit(); paintSound(); paintFull();
+  paintHUD(); paintFit(); paintSound(); paintVoice(); paintFull();
   setWave(0);
   banner('WAVE 1 · 시작!', 2200);
   GS.say('시작! 빨간 전자는 쳐내고, 파란 양성자는 받아요');
@@ -1214,6 +1238,7 @@ $('#btnFit').onclick = () => {
 };
 ['#btnFull', '#cFull', '#sFull'].forEach(s => $(s).onclick = toggleFull);
 ['#btnSound', '#cSound', '#sSound'].forEach(s => $(s).onclick = toggleSound);
+$('#btnVoice').onclick = toggleVoice;
 document.addEventListener('visibilitychange', () => { if (document.hidden && screen === 'game') pauseGame(); });
 
 /* ---------- 효과음 ---------- */
@@ -1241,7 +1266,7 @@ function sfxCloudDown() {
 applyDevice(autoDevice());
 setIcon('#btnPause', 'pause', '멈춤');
 GS.setEnabled(soundOn);
-paintSound(); paintFull(); paintFit();
+paintSound(); paintVoice(); paintFull(); paintFit();
 showRecord();
 </script>
 </body>

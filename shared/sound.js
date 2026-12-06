@@ -4,9 +4,12 @@
 (function () {
   var Orig = window.AudioContext || window.webkitAudioContext;
   var GS = window.GS = {};
-  if (!Orig) { ['tone','noise','success','fail','miss','stage','win','over','music','stopMusic','setEnabled','say'].forEach(function (k) { GS[k] = function () {}; }); return; }
+  if (!Orig) { ['tone','noise','success','fail','miss','stage','win','over','music','stopMusic','setEnabled','say','setVoiceEnabled','isVoiceEnabled'].forEach(function (k) { GS[k] = function () {}; }); return; }
 
   var ctxs = [], enabled = true, shared = null, musicBus = null, wanted = null, timer = 0;
+  /* 음성 안내는 효과음·배경음(enabled)과 따로 켜고 끔 — 기본 켜짐, 기기에 기억해 둠 */
+  var voiceEnabled = true;
+  try { if (localStorage.getItem('sm_voice_enabled') === 'off') voiceEnabled = false; } catch (e) {}
   var IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
   /* 게임이 만드는 AudioContext를 모두 등록하고, 출력에 음량 키움 + 리미터를 끼움 */
@@ -64,7 +67,7 @@
   /* ---------- 짧은 음성 안내 (브라우저 음성 합성, 한국어) ---------- */
   var lastSay = {};
   GS.say = function (text, o) {
-    if (!enabled || !window.speechSynthesis || !text) return;
+    if (!enabled || !voiceEnabled || !window.speechSynthesis || !text) return;
     o = o || {};
     var now = Date.now();
     if (lastSay[text] && now - lastSay[text] < (o.gap == null ? 1500 : o.gap)) return;
@@ -79,6 +82,13 @@
       speechSynthesis.speak(u);
     } catch (e) {}
   };
+  /* 음성 안내만 끄고 켜기 (효과음·배경음은 그대로) */
+  GS.setVoiceEnabled = function (on) {
+    voiceEnabled = !!on;
+    try { localStorage.setItem('sm_voice_enabled', voiceEnabled ? 'on' : 'off'); } catch (e) {}
+    if (!voiceEnabled && window.speechSynthesis) { try { speechSynthesis.cancel(); } catch (e) {} }
+  };
+  GS.isVoiceEnabled = function () { return voiceEnabled; };
   /* 준비 화면 안내 문구(#readyMsg)가 바뀌면 그대로 읽어 줌 (숫자만 바뀌는 카운트다운은 한 번만) */
   document.addEventListener('DOMContentLoaded', function () {
     var el = document.getElementById('readyMsg'); if (!el || !window.MutationObserver) return;
