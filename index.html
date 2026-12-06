@@ -212,7 +212,7 @@ h1 span{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.22e
 
     <p class="note"><b>NEW</b> 실험은 계속 늘어나요 · 오른쪽 아래 <b>전체화면</b>을 누르면 교실 TV에서도 크게 실험할 수 있어요<br>
       카메라 영상은 <b>기기 안에서만</b> 처리되고 어디에도 저장·전송되지 않아요</p>
-    <div class="foot"><span>EXP-201 · v1.0</span><span>ⓒ SCIENCE MOTION LAB</span></div>
+    <div class="foot"><span>EXP-104 + EXP-201 · v1.1</span><span>ⓒ SCIENCE MOTION LAB</span></div>
   </div>
   <div class="corner"><button class="nb" id="hFull" aria-label="전체화면"><svg><use href="#i-full"/></svg></button></div>
 </main>
@@ -234,14 +234,16 @@ let toastT = 0;
    grade: 중1/중2/중3 · field: 물리/화학/생명/지구 · unit: 단원 이름
    ======================================================================= */
 const GAMES = [
+  { dir: 'state-dance', code: 'EXP-104', grade: '중1', field: '화학', unit: '물질의 상태 변화',
+    icon: '🧊', sign: '❄', accent: '#34d399',
+    title: '분자 운동 댄스', desc: '온도 변화에 맞춰 고체·액체·기체 분자 운동 속도를 몸으로 표현하세요!',
+    tags: ['상태 변화', '분자 운동'] },
   { dir: 'charge-smash', code: 'EXP-201', grade: '중2', field: '물리', unit: '전기와 자기',
     icon: '⚛️', sign: '−', accent: '#38bdf8',
     title: '전자의 밀당', desc: '같은 극(−)은 팔로 쳐내고, 다른 극(+)은 두 손으로 받아내기',
     tags: ['정전기', '인력·척력', '9과14-01'] }
 ];
 const SOON = [
-  { code: 'EXP-104', grade: '중1', field: '화학', unit: '물질의 상태 변화',
-    icon: '🧊', sign: '❄', accent: '#34d399', title: '분자 운동 댄스', desc: '고체·액체·기체, 분자 운동 속도 맞추기' },
   { code: 'EXP-108', grade: '중1', field: '물리', unit: '빛과 파동',
     icon: '🔦', sign: '∠', accent: '#fbbf24', title: '인간 거울 레이저', desc: '양팔 각도로 입사각 = 반사각 맞히기' },
   { code: 'EXP-112', grade: '중1', field: '물리', unit: '힘과 운동',

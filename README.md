@@ -5,7 +5,8 @@
 
 - 배포: <https://pjk5411.github.io/science-motion/>
 - 1호 실험: **⚛️ 전자의 밀당** — <https://pjk5411.github.io/science-motion/charge-smash/>
-- 수업 차시 슬라이드 임베드: `https://pjk5411.github.io/science-motion/charge-smash/?embed=1`
+- 2호 실험: **🧊 분자 운동 댄스** — <https://pjk5411.github.io/science-motion/state-dance/>
+- 수업 차시 슬라이드 임베드: `.../charge-smash/?embed=1` · `.../state-dance/?embed=1`
 
 ## 폴더 구조
 
@@ -19,8 +20,10 @@ science-motion/
 │  ├─ tutorial.js          첫 연습 안내 + 시범 애니메이션
 │  ├─ embed.js             허브 iframe 안에서 전체화면 연결
 │  └─ feedback.js          의견 보내기 링크
-└─ charge-smash/
-   └─ index.html           1호 실험 · 전자의 밀당 (중2 전기와 자기)
+├─ charge-smash/
+│  └─ index.html           1호 실험 · 전자의 밀당 (중2 전기와 자기)
+└─ state-dance/
+   └─ index.html           2호 실험 · 분자 운동 댄스 (중1 물질의 상태 변화)
 ```
 
 ## 실험 추가하는 법
@@ -29,9 +32,9 @@ science-motion/
 2. `index.html`의 `GAMES` 배열에 한 줄 추가합니다.
 
 ```js
-{ dir: 'molecule-dance', code: 'EXP-104', grade: '중1', field: '화학', unit: '물질의 상태 변화',
+{ dir: 'state-dance', code: 'EXP-104', grade: '중1', field: '화학', unit: '물질의 상태 변화',
   icon: '🧊', sign: '❄', accent: '#34d399',
-  title: '분자 운동 댄스', desc: '고체·액체·기체 분자 운동 속도 맞추기',
+  title: '분자 운동 댄스', desc: '온도에 맞춰 고체·액체·기체 분자 운동 표현하기',
   tags: ['상태 변화', '분자 운동'] }
 ```
 
@@ -43,4 +46,4 @@ science-motion/
 - 첫 화면: 기기 선택(폰·태블릿·노트북·TV) → 시작하기 → 카메라 준비 → 4초 카운트다운 → 실험 → 결과
 - 카메라 영상은 기기 안에서만 처리되고 저장·전송하지 않습니다.
 - 필수 관절은 **어깨·손목**(상체)만, 하체는 선택 — 교실 책상 앞에서도 인식이 끊기지 않게.
-- 판정 기준은 `charge-smash/index.html` 상단 상수에 모아 두고 주석으로 기록합니다.
+- 판정 기준은 각 게임 파일 상단 상수(`charge-smash`, `state-dance`)에 모아 두고 주석으로 기록합니다.

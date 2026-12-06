@@ -227,6 +227,51 @@
       c.check = p > .82;
       return j;
     },
+    /* 분자 운동 댄스: 고체·액체·기체·급속 냉각 */
+    stateSolid: function (t, c) {                     /* 고체: 팔 내리고 미세 떨림만 */
+      var j = base(), q = Math.sin(t * 20) * .012;
+      j.le = [-.68, -.98]; j.re = [.68, -.98];
+      j.lw = [-.72 + q, -.42]; j.rw = [.72 - q, -.42];
+      c.parts = [];
+      for (var i = 0; i < 9; i++) { var col = i % 3, row = Math.floor(i / 3); c.parts.push({x: (col - 1) * 1.0 + q * 2, y: -.95 + row * .8, r: .12, col: '#9be7ff'}); }
+      c.check = true;
+      return j;
+    },
+    stateLiquid: function (t, c) {                    /* 액체: 양손을 적당한 속도로 부드럽게 */
+      var s = Math.sin(t * 2.2), j = base();
+      j.le = [-.65 - .18 * s, -1.05]; j.re = [.65 - .18 * s, -1.05];
+      j.lw = [-.75 - .42 * s, -.55 + .18 * Math.cos(t * 2.2)];
+      j.rw = [.75 - .42 * s, -.55 - .18 * Math.cos(t * 2.2)];
+      c.parts = [];
+      for (var i = 0; i < 10; i++) { var a = t * 1.1 + i / 10 * 6.283; c.parts.push({x: Math.cos(a) * 1.75, y: Math.sin(a) * 1.05 - .35, r: .12, col: '#3fd6ff'}); }
+      c.check = true;
+      return j;
+    },
+    stateGas: function (t, c) {                       /* 기체: 크게 빠르게, 만세 */
+      var s = Math.sin(t * 5.5), up = Math.max(0, s), up2 = Math.max(0, -s), j = base();
+      j.le = [-.6, -1.55 - .9 * up]; j.lw = [-.5, -.45 - 2.7 * up];
+      j.re = [.6, -1.55 - .9 * up2]; j.rw = [.5, -.45 - 2.7 * up2];
+      shift(j, 0, -.05 * Math.abs(s));
+      c.parts = [];
+      for (var i = 0; i < 12; i++) {
+        var a = t * 2.6 + i * 2.1, rr = 1.1 + .65 * Math.sin(t * 2 + i);
+        c.parts.push({x: Math.cos(a) * rr, y: Math.sin(a) * .9 - .3 + .25 * Math.sin(t * 3 + i), r: .13, col: '#6bf178'});
+      }
+      c.check = true;
+      return j;
+    },
+    stateFreeze: function (t, c) {                    /* 급속 냉각: 예고 뒤 바로 굳어 멈추기 */
+      var p = (t * .42) % 1, j = base();
+      if (p < .42) {
+        j.le = [-.6, -1.9]; j.lw = [-.5, -.45 - 2.5 * Math.max(0, Math.sin(t * 9))];
+        j.re = [.6, -1.9]; j.rw = [.5, -.45 - 2.5 * Math.max(0, -Math.sin(t * 9))];
+        c.flash = p > .3;
+      } else { j.le = [-.7, -1.0]; j.lw = [-.72, -.45]; j.re = [.7, -1.0]; j.rw = [.72, -.45]; }
+      c.parts = [];
+      for (var i = 0; i < 9; i++) { var col = i % 3, row = Math.floor(i / 3); c.parts.push({x: (col - 1) * 1.0, y: -.95 + row * .8, r: .12, col: '#7dd3fc'}); }
+      c.check = p >= .5;
+      return j;
+    },
     lean: function (t, c) {                           /* 위에서 물건이 떨어질 때 몸을 왼쪽·오른쪽으로 기울여 피함 */
       var q = Math.sin(t * 1.3), j = base(), p2 = (t * .55) % 1;
       var mv = function (k, f) { j[k] = [j[k][0] + q * f, j[k][1]]; };
@@ -392,6 +437,11 @@
         if (bb.hits != null) { ctx.fillStyle = '#ffd23f'; ctx.font = '900 ' + Math.round(S * .5) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('● '.repeat(bb.hits).trim() + ' ○'.repeat(3 - bb.hits), bbx, y0 - 6); }
       }
     }
+    if (c.parts) {                                    /* 분자 알갱이 (시범용) */
+      c.parts.forEach(function (p) {
+        ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(cx + p.x * S, cy + p.y * S, p.r * S, 0, 7); ctx.fill();
+      });
+    }
     if (c.arrow) { ctx.fillStyle = YEL; ctx.font = '900 ' + Math.round(S * .8) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('◀', cx + c.arrow.x * S - .6 * S, cy - .4 * S); }
     if (c.watch) {
       var wx = cx + c.watch.x * S, wy = cy + c.watch.y * S;
@@ -496,7 +546,7 @@
   };
 
   /* 시작 화면: 연습을 이미 마쳤어도 다시 해 볼 수 있는 버튼 */
-  var KEYS = {'volleyball': 'volley', 'pose-catch': 'pose', 'mole-foot': 'mole', 'bug-catch': 'bug', 'disaster-escape': 'disaster', 'slack-time': 'slack', 'nag-smash': 'nag', 'wood-chop': 'woodchop', 'mart-sale': 'mart', 'spider-climb': 'spider', 'charge-smash': 'charge'};
+  var KEYS = {'volleyball': 'volley', 'pose-catch': 'pose', 'mole-foot': 'mole', 'bug-catch': 'bug', 'disaster-escape': 'disaster', 'slack-time': 'slack', 'nag-smash': 'nag', 'wood-chop': 'woodchop', 'mart-sale': 'mart', 'spider-climb': 'spider', 'charge-smash': 'charge', 'state-dance': 'state'};
   var gk = null; for (var k in KEYS) if (location.pathname.indexOf(k) >= 0) gk = KEYS[k];
   function addRedo() {
     var go = document.getElementById('goBtn');

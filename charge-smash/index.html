@@ -282,6 +282,14 @@ const MISS_HEART = 1;          /* (−)를 놓치면 하트 -1 */
 const CLOUD_HEART = 1;         /* 구름을 놓치면 하트 -1 */
 const HEART_GAP_MS = 450;      /* 하트가 연달아 빠져 한 번에 0이 되지 않게 하는 최소 간격 */
 
+/* 원(입자) 그리기 크기 — 모바일에서 조금 크다는 피드백으로 기존의 약 72%(28% 축소).
+   보이는 원만 줄이고, 손·몸에 닿는 판정은 HIT_PAD 로 예전 반경을 그대로 유지합니다. */
+const RAD_E = .104;            /* (−) 전자 그리기 반지름 = 어깨너비 × 0.104 (기존 .145) */
+const RAD_P = .115;            /* (+) 양성자 그리기 반지름 = 어깨너비 × 0.115 (기존 .16) */
+const RAD_E_MIN = 11, RAD_E_MAX = 25;   /* 기존 15~34 의 약 72% */
+const RAD_P_MIN = 12, RAD_P_MAX = 26;   /* 기존 17~36 의 약 72% */
+const HIT_PAD = 1.38;          /* 판정 반경 = 그리기 반지름 × 1.38 → 예전 판정과 같은 크기 */
+
 /* 단계: 경과 시간에 따라 입자 빈도·속도·양성자 비율이 올라감 */
 const WAVES = [
   {at:0,  rate:1.15, proton:.38, speed:1.00, maxAlive:4, name:'WAVE 1 · 천천히'},
@@ -1007,7 +1015,8 @@ function spawnCharge(force, prac) {
   const cfg = waveCfg();
   const kind = force || (Math.random() < cfg.proton ? 'p' : 'e');
   const sw = B.sw;
-  const r = kind === 'e' ? clamp(sw * .145, 15, 34) : clamp(sw * .16, 17, 36);
+  const r = kind === 'e' ? clamp(sw * RAD_E, RAD_E_MIN, RAD_E_MAX) : clamp(sw * RAD_P, RAD_P_MIN, RAD_P_MAX);
+  const hit = r * HIT_PAD;                    /* 예전 크기 그대로의 충돌 반경 */
   const [pt, pb] = playfield();
   const x = rand(innerWidth * .12, innerWidth * .88);
   const speed = BASE_FALL * prof.spd * (prac ? .78 : cfg.speed) * (kind === 'p' ? .92 : 1);
@@ -1016,7 +1025,7 @@ function spawnCharge(force, prac) {
   const startY = pt - 70 - r;                 /* HUD 바로 위에서 나타나 아래로 떨어짐 */
   const t = Math.max(.5, (ty - startY) / speed);
   const c = {
-    kind, r, x, y: startY, seed: rand(0, 6.28),
+    kind, r, hit, x, y: startY, seed: rand(0, 6.28),
     vx: (tx - x) / t, vy: speed,
     age: 0, dead: 0, deadT: 0, lastHit: 0, wob: rand(0, 6.28), hp: kind === 'cloud' ? CLOUD_HP : 0
   };
@@ -1026,7 +1035,7 @@ function spawnCharge(force, prac) {
 function spawnCloud() {
   const r = clamp(B.sw * .5, 52, 112);
   const pt = playfield()[0];
-  const c = {kind:'cloud', r, x: B.cx, y: pt + r + 8, vx: 0, vy: BASE_FALL * prof.spd * .42,
+  const c = {kind:'cloud', r, hit: r, x: B.cx, y: pt + r + 8, vx: 0, vy: BASE_FALL * prof.spd * .42,
     age: 0, dead: 0, deadT: 0, lastHit: 0, seed: 0, hp: CLOUD_HP, hands: {}};
   g.charges.push(c);
   banner('⚡ 번개 구름! 양손으로 두 번 쳐내요', 2400);
@@ -1043,12 +1052,12 @@ function updateCharges(dt) {
     if (c.kind !== 'cloud') c.x += Math.sin(c.age * 2.2 + c.wob) * 12 * dt;
     if (c.kind === 'cloud') c.x += (B.cx - c.x) * .4 * dt;
     /* 몸에 닿았는지 */
-    const bodyR = Math.max(22, CATCH_R * B.sw) + c.r * .35;
+    const bodyR = Math.max(22, CATCH_R * B.sw) + (c.hit || c.r) * .35;
     if (Math.hypot(c.x - B.cx, c.y - B.cy) < bodyR) {
       if (c.kind === 'p') {
         /* 몸에 닿는 순간에도 손을 세게 휘두르고 있었으면 "쳤다"로 봄 */
         const handR = Math.max(prof.handR, HAND_R * B.sw);
-        const fast = B.w.some(w => w && w.vs >= SWING_HIT && Math.hypot(w.x - c.x, w.y - c.y) < c.r + handR);
+        const fast = B.w.some(w => w && w.vs >= SWING_HIT && Math.hypot(w.x - c.x, w.y - c.y) < (c.hit || c.r) + handR);
         if (fast) { onSwatP(c); knock(c, B.cx < c.x ? {x: c.x + 40, y: c.y} : {x: c.x - 40, y: c.y}); }
         else { onCatchP(c, twoHandsNear(c)); kill(c, 'absorb'); }
       }
@@ -1067,7 +1076,7 @@ function cloudReached(c) {
 }
 function twoHandsNear(c) {
   if (!B.w[0] || !B.w[1]) return false;
-  const lim = c.r + Math.max(prof.handR, HAND_R * B.sw) + B.sw * .3;
+  const lim = (c.hit || c.r) + Math.max(prof.handR, HAND_R * B.sw) + B.sw * .3;
   return Math.hypot(B.w[0].x - c.x, B.w[0].y - c.y) < lim && Math.hypot(B.w[1].x - c.x, B.w[1].y - c.y) < lim;
 }
 function kill(c, how) {
@@ -1089,7 +1098,7 @@ function checkHands(dt) {
       const w = B.w[k];
       if (!w) continue;
       const d = Math.hypot(w.x - c.x, w.y - c.y);
-      if (d > c.r + handR) continue;
+      if (d > (c.hit || c.r) + handR) continue;
       const fast = w.vs >= SWING_HIT;
       const canHit = now - (c.lastHit || 0) >= SWAT_GAP_MS;
       if (fast && canHit) {

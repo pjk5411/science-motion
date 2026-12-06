@@ -1,0 +1,1260 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#060911">
+<title>분자 운동 댄스 · SCIENCE MOTION LAB</title>
+<script src="../shared/embed.js"></script>
+<script src="../shared/sound.js"></script>
+<script src="../shared/far.js"></script>
+<script src="../shared/tutorial.js"></script>
+<script src="../shared/feedback.js"></script>
+<link rel="stylesheet" href="../shared/game-common.css?v=1">
+<style>
+/* ==========================================================================
+   분자 운동 댄스 (EXP-104) — 중1 과학 · 물질의 상태 변화 · 분자 운동
+   40초 · 하트 3 · 상체(어깨·손목)만 인식.
+   온도계가 가리키는 상태(고체/액체/기체)에 맞춰 몸의 움직임 속도를 바꾸고,
+   가끔 뜨는 "급속 냉각"에는 곧바로 굳어야 합니다.
+   색·버튼·패널·HUD 는 shared/game-common.css 를 그대로 쓰고,
+   이 파일에는 이 실험만의 배치와 색만 둡니다.
+   ========================================================================== */
+:root{
+  --sd:#34d399;
+  --solid:#9be7ff; --liquid:#3fd6ff; --gas:#6bf178; --cold:#7dd3fc;
+}
+video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-events:none}
+#c{position:fixed;inset:0;width:100vw;height:100vh;display:block}
+
+/* ---------- 첫 화면 ---------- */
+#start .sbody{gap:.34rem}
+#start .howto span{white-space:normal!important}
+#start h1{font-size:2.3rem;text-shadow:0 0 1rem rgba(52,211,153,.8)}
+#start .tag{font-family:ui-monospace,monospace;font-size:.78rem;letter-spacing:.14em;color:#34d399}
+#start .sub{color:#cbe7f7}
+.legend{display:flex;gap:.4rem;justify-content:center;flex-wrap:wrap;margin:.05rem 0}
+.legend span{display:flex;align-items:center;gap:.32rem;font-size:.88rem;font-weight:900;padding:.24rem .55rem;border-radius:.7rem;
+  background:rgba(15,23,42,.7);border:1px solid rgba(148,163,184,.25);white-space:nowrap}
+.legend .solid{border-color:rgba(155,231,255,.55);color:#cdefff}
+.legend .liquid{border-color:rgba(63,214,255,.55);color:#b7ecff}
+.legend .gas{border-color:rgba(107,241,120,.55);color:#c6ffcf}
+
+/* ---------- 카메라 준비 ---------- */
+#calib{justify-content:flex-end;padding-bottom:calc(4.6rem + var(--sab))}
+#readyBar{padding:1rem 1.1rem;width:min(94vw,40rem);display:flex;flex-direction:column;gap:.7rem;align-items:center}
+#readyMsg{font-size:1.5rem;font-weight:900;line-height:1.35;color:#fff}
+#readyBar .privacy{margin:0;text-align:center;font-size:.95rem;line-height:1.35;color:#fff;opacity:.85}
+
+/* ---------- 게임 화면 ---------- */
+#game{display:none;position:fixed;inset:0;z-index:3}
+#game.on{display:block}
+#hud{position:fixed;left:.6rem;right:.6rem;top:calc(.6rem + var(--sat));display:flex;flex-direction:column;gap:.3rem;z-index:5;pointer-events:none}
+.hudrow{display:flex;justify-content:space-between;align-items:stretch;gap:.4rem}
+.hudrow .hud-box{flex:0 0 auto;padding:.16rem .5rem;min-width:4rem}
+.hudrow .hud-box b{font-size:1.35rem}
+.hudrow .hud-box small{font-size:.72rem}
+.hearts{align-self:center;display:flex;gap:.18rem;padding:.22rem .5rem;align-items:center}
+.hearts svg{width:1.02rem;height:1.02rem;display:block}
+.tbar{height:.3rem;border-radius:999px;background:rgba(255,255,255,.16);overflow:hidden}
+.tbar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#34d399,#6bf178)}
+#hCombo{flex:0 0 auto;text-align:center;font-size:.92rem;font-weight:900;color:#9fb3cc;padding:.06rem .3rem;border-radius:.5rem;
+  background:rgba(6,12,22,.66);border:1.5px solid rgba(52,211,153,.35);transition:color .2s,border-color .2s}
+#hCombo.on{color:var(--yel);border-color:rgba(255,210,63,.8)}
+/* 목표 상태 + 분자 운동 게이지 */
+.srow{display:flex;align-items:center;gap:.35rem}
+#tState{flex:0 0 auto;display:flex;align-items:center;gap:.3rem;padding:.18rem .55rem;font-size:1.08rem;font-weight:900;line-height:1.1;
+  border-radius:.8rem;background:rgba(6,12,22,.8);border:2px solid var(--c,#3fd6ff);color:#fff;
+  box-shadow:0 0 .5rem rgba(63,214,255,.35);white-space:nowrap;transition:border-color .2s,box-shadow .2s}
+#tState.cold{border-color:var(--cold);box-shadow:0 0 1rem rgba(125,211,252,.9);animation:coldpulse .4s infinite alternate}
+@keyframes coldpulse{to{background:rgba(125,211,252,.28)}}
+.gwrap{flex:1;min-width:0;padding:.18rem .55rem;display:flex;flex-direction:column;justify-content:center;gap:.1rem}
+.glabel{font-size:.55rem;font-weight:900;letter-spacing:.1em;color:#9fb3cc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gbar{height:.52rem;border-radius:999px;background:rgba(255,255,255,.16);border:1.5px solid rgba(63,214,255,.45);overflow:hidden}
+.gbar i{display:block;height:100%;width:0%;background:var(--liquid);transition:background .25s}
+/* 알림은 HUD 안에 한 줄로 — 플레이 영역(내 몸·분자)을 가리지 않음 */
+#hud #banner{position:static;left:auto;top:auto;right:auto;bottom:auto;transform:none;display:none;
+  max-width:94vw;margin:.1rem auto 0;padding:.26rem .7rem;font-size:.82rem;line-height:1.3;font-weight:900;
+  text-align:center;white-space:normal;pointer-events:none;border-radius:.7rem}
+#hud #banner.show{display:block}
+#game .corner{z-index:6}
+/* 폭 380px 이하 폰(360dp 등)에서도 하단 버튼 5개가 한 줄에 다 들어가게 */
+@media (max-width:380px){
+  #devs .chip{font-size:1rem;padding:.35rem .55rem}
+  #game .corner{right:.6rem;gap:.3rem}
+  #game .corner .ibtn:has(.cap){width:2.35rem;height:2.75rem}
+  #game .corner .ibtn svg{width:.95rem;height:.95rem}
+  #game .corner .ibtn .cap{font-size:.55rem}
+  #tState{font-size:1.05rem;padding:.2rem .5rem}
+  .glabel{font-size:.55rem}
+}
+#warnFlash{position:fixed;inset:0;pointer-events:none;z-index:4;opacity:0;
+  background:radial-gradient(ellipse at center,rgba(255,77,109,0) 42%,rgba(255,77,109,.62) 100%);transition:opacity .08s}
+#warnFlash.on{opacity:.5}
+#warnFlash.ok{background:radial-gradient(ellipse at center,rgba(52,211,153,0) 42%,rgba(52,211,153,.5) 100%)}
+#warnFlash.cold{background:radial-gradient(ellipse at center,rgba(125,211,252,0) 32%,rgba(125,211,252,.66) 100%)}
+
+/* ---------- 온도계 ---------- */
+#thermo{display:none;position:fixed;left:.4rem;top:58%;transform:translateY(-50%);z-index:4;width:2.7rem;
+  padding:.42rem .25rem .34rem;display:flex;flex-direction:column;align-items:center;gap:.18rem;border-radius:1rem}
+#thermo .tube{position:relative;width:.92rem;height:clamp(5.4rem,19vh,8.2rem);border-radius:999px;
+  background:rgba(6,12,22,.88);border:2px solid rgba(148,163,184,.5);overflow:hidden}
+#thermo .tube i{position:absolute;left:0;right:0;bottom:0;height:18%;background:linear-gradient(0deg,#3fd6ff,#ffd23f 55%,#ff6a3d);
+  transition:height .16s linear}
+#thermo .tube s{position:absolute;left:0;right:0;height:2px;background:rgba(255,255,255,.55)}
+#thermo .tube s.ice{bottom:28.6%}
+#thermo .tube s.steam{bottom:71.4%}
+#thermo .bulb{width:1.25rem;height:1.25rem;border-radius:50%;margin-top:-.32rem;
+  background:radial-gradient(circle at 35% 30%,#fff,#ff6a3d 72%);border:2px solid rgba(6,12,22,.85);
+  box-shadow:0 0 .55rem rgba(255,106,61,.6)}
+#thermo b{font-size:.86rem;line-height:1;color:#fff;font-variant-numeric:tabular-nums}
+#thermo small{font-size:.5rem;letter-spacing:.12em;color:#9fb3cc}
+#thermo.cold .bulb{background:radial-gradient(circle at 35% 30%,#fff,#7dd3fc 72%);box-shadow:0 0 .8rem rgba(125,211,252,.9)}
+
+/* ---------- 결과 ---------- */
+#result .panel{gap:.6rem}
+#resTitle{font-size:2.2rem}
+.scorebig{display:flex;flex-direction:column;align-items:center;padding:.42rem 1.1rem;border:2px solid var(--sd);border-radius:1rem;
+  background:var(--navy2);box-shadow:0 .3rem 0 var(--ink);min-width:62%}
+.scorebig small{font-size:.95rem;font-weight:900;letter-spacing:.12em;color:var(--yel)}
+.scorebig b{font-size:3.2rem;font-weight:900;line-height:1.1;color:#fff;font-variant-numeric:tabular-nums}
+#grade{font-size:1.3rem;font-weight:900;color:#fff;text-align:center;line-height:1.3}
+#grade em{font-style:normal;color:var(--yel)}
+#stats{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:.42rem}
+#stats div{text-align:center;background:var(--navy2);border:2px solid rgba(52,211,153,.5);border-radius:.9rem;padding:.4rem .3rem}
+#stats small{display:block;font-size:.88rem;font-weight:900;color:var(--yel)}
+#stats b{font-size:1.7rem;font-weight:900;font-variant-numeric:tabular-nums}
+#missLine{width:100%;text-align:center;font-size:1rem;font-weight:900;color:#ffd23f;line-height:1.4}
+#missLine .seg{white-space:nowrap}
+#principle{width:100%;text-align:left;background:rgba(52,211,153,.08);border:1.5px solid rgba(52,211,153,.5);border-radius:1rem;padding:.75rem .95rem}
+#principle b{display:block;font-size:1.08rem;color:#8dffd0;margin-bottom:.25rem}
+#principle p{font-size:1rem;line-height:1.5;color:#eaf6ff;word-break:keep-all}
+#principle p.key{margin-top:.4rem;font-weight:900;color:#ffd23f}
+#lesson{font-family:ui-monospace,monospace;font-size:.78rem;letter-spacing:.06em;color:#8fb1c8;text-align:center}
+
+#result .row{flex-wrap:nowrap;gap:.4rem}
+#result .row .btn{font-size:1.3rem;padding:.55rem 1.1rem}
+#game.over .corner{display:none}
+
+/* ---------- ?embed=1 (science 차시 슬라이드 안) ---------- */
+body.embed .ibtn[data-fs]{display:none}
+body.embed #start{padding:calc(.6rem + var(--sat)) .8rem calc(1rem + var(--sab));justify-content:flex-start;overflow-y:auto}
+body.embed #start h1{font-size:1.7rem}
+body.embed #start .sbody{gap:.24rem;max-width:min(96vw,34rem)}
+body.embed #start .tag{font-size:.68rem}
+body.embed #start .legend span{font-size:.8rem;padding:.18rem .45rem}
+body.embed #start .hint,body.embed #start .record{font-size:.88rem}
+body.embed #start .howto{font-size:.92rem}
+body.embed #start .btn{font-size:1.25rem;padding:.5rem 1.5rem}
+body.embed #start .chip{font-size:.95rem;padding:.32rem .75rem}
+body.embed #start .corner{right:.4rem;bottom:.4rem}
+body.embed #banner{top:calc(9.4rem + var(--sat))}
+body.embed #thermo{width:2.6rem}
+body.embed #thermo .tube{height:clamp(5rem,20vh,7.6rem)}
+body.embed .hud-box{min-width:4.2rem}
+</style>
+</head>
+<body>
+<video id="v" playsinline muted autoplay></video>
+<canvas id="c"></canvas>
+
+<!-- 첫 화면 -->
+<section id="start" class="screen on first">
+  <div class="sbody">
+    <p class="tag">EXP-104 · 중1 화학</p>
+    <h1>🧊 분자 운동 댄스</h1>
+    <p class="sub">중1 과학 · 물질의 상태 변화 · 분자 운동</p>
+    <div class="legend">
+      <span class="solid">🧊 고체 가만히</span>
+      <span class="liquid">💧 액체 부드럽게</span>
+      <span class="gas">💨 기체 크게</span>
+    </div>
+    <div class="label">어떤 기기로 하나요?</div>
+    <div class="row" id="devs">
+      <button class="chip" data-d="phone">폰</button>
+      <button class="chip" data-d="tablet">태블릿</button>
+      <button class="chip" data-d="laptop">노트북</button>
+      <button class="chip" data-d="tv">TV</button>
+    </div>
+    <p class="hint" id="devHint"></p>
+    <button class="btn" id="goBtn">시작하기</button>
+    <div class="row"><button class="chip ghost" id="resetBtn">기록 지우기</button></div>
+    <p class="record" id="record"></p>
+    <p class="howto">온도계가 바뀌면 그 상태의 분자처럼 움직여요. 고체는 가만히. 액체는 부드럽게. 기체는 크게.</p>
+  </div>
+  <div class="corner">
+    <button class="ibtn" id="sSound" aria-label="효과음"></button>
+    <button class="ibtn" id="sFull" data-fs aria-label="전체화면"></button>
+  </div>
+</section>
+
+<!-- 카메라 준비 (카운트다운) -->
+<section id="calib" class="screen">
+  <div id="readyBar" class="glass">
+    <div id="readyMsg">카메라를 준비하고 있어요…</div>
+    <div class="row">
+      <button class="chip ghost" id="calibBack">메뉴</button>
+    </div>
+    <p class="privacy">영상은 저장·전송되지 않고 기기 안에서만 처리돼요</p>
+  </div>
+  <div class="corner">
+    <button class="ibtn" id="cSound" aria-label="효과음"></button>
+    <button class="ibtn" id="cFull" data-fs aria-label="전체화면"></button>
+  </div>
+</section>
+
+<!-- 게임 -->
+<section id="game">
+  <div id="hud">
+    <div class="hudrow">
+      <div class="hud-box glass"><small>SCORE</small><b id="hScore">0</b></div>
+      <div class="hearts glass" id="hHearts"></div>
+      <div class="hud-box glass"><small>TIME</small><b id="tSec">40</b></div>
+    </div>
+    <div class="tbar"><i id="tFill"></i></div>
+    <div class="srow">
+      <b id="hCombo">×0</b>
+      <div id="tState">🧊 고체</div>
+      <div class="gwrap glass">
+        <div class="glabel" id="gLabel">분자 운동 게이지</div>
+        <div class="gbar"><i id="gFill"></i></div>
+      </div>
+    </div>
+    <div id="banner" class="glass"></div>
+  </div>
+  <div class="corner">
+    <button class="ibtn" id="btnPause" aria-label="멈춤"></button>
+    <button class="ibtn" id="btnFit" aria-label="화면 맞추기"></button>
+    <button class="ibtn" id="btnSound" aria-label="효과음"></button>
+    <button class="ibtn" id="btnVoice" aria-label="음성 안내"></button>
+    <button class="ibtn" id="btnFull" data-fs aria-label="전체화면"></button>
+  </div>
+</section>
+
+<!-- 온도계 -->
+<div id="thermo" class="glass" aria-hidden="true">
+  <div class="tube"><i id="thFill"></i><s class="ice"></s><s class="steam"></s></div>
+  <div class="bulb"></div>
+  <b id="thVal">5°C</b>
+  <small>온도</small>
+</div>
+
+<!-- 일시정지 -->
+<div id="pauseOverlay" class="overlay hidden">
+  <div class="panel glass">
+    <h2>잠깐 멈춤</h2>
+    <p class="hint">온도가 높을수록 분자 운동이 활발해요. 고체 → 액체 → 기체!</p>
+    <div class="row">
+      <button class="btn" id="resumeBtn">계속하기</button>
+      <button class="btn ghost" id="quitBtn">실험 나가기</button>
+    </div>
+  </div>
+</div>
+
+<!-- 결과 -->
+<section id="result" class="overlay" style="display:none">
+  <div class="panel glass">
+    <h2 id="resTitle">실험 결과</h2>
+    <div class="scorebig"><small>최종 점수</small><b id="resScore">0</b></div>
+    <div id="grade"></div>
+    <div id="stats">
+      <div><small>🧊 고체 달성률</small><b id="resSolid">0%</b></div>
+      <div><small>💧 액체 달성률</small><b id="resLiquid">0%</b></div>
+      <div><small>💨 기체 달성률</small><b id="resGas">0%</b></div>
+      <div><small>최고 콤보</small><b id="resCombo">0</b></div>
+    </div>
+    <p id="missLine"></p>
+    <div id="principle"><b>💡 오늘의 원리</b>
+      <p>온도가 높아져 열에너지를 흡수하면 분자 운동이 활발해져 고체→액체→기체로 변해요!</p>
+      <p class="key">온도 ↑ → 분자 운동 ↑ · 고체 &lt; 액체 &lt; 기체</p>
+    </div>
+    <p id="lesson">중1 과학 · 물질의 상태 변화 · 분자 운동</p>
+    <div class="row">
+      <button class="btn" id="againBtn">다시 하기</button>
+      <button class="btn ghost" id="menuBtn">처음으로</button>
+    </div>
+    <a class="btn ghost" data-feedback href="https://docs.google.com/forms/d/e/1FAIpQLSdY2Vr-7C74jSdRNs_DJzCtKzbbznEzpJ9UHfDkUAvlMpqZpg/viewform?usp=pp_url&entry.1625488600=%EB%B6%84%EC%9E%90%20%EC%9A%B4%EB%8F%99%20%EB%8C%84%EC%8A%A4" target="_blank" rel="noopener" style="display:block;width:100%;text-align:center;text-decoration:none">의견 보내기</a>
+  </div>
+</section>
+
+<div id="toast" class="glass hidden"></div>
+<div id="warnFlash"></div>
+
+<script type="module">
+import {PoseLandmarker, FilesetResolver} from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm";
+
+const $ = s => document.querySelector(s);
+const video = $('#v'), cv = $('#c'), ctx = cv.getContext('2d');
+const MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
+const WASM = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm';
+const EMBED = new URLSearchParams(location.search).get('embed') === '1';
+if (EMBED) document.body.classList.add('embed');
+
+/* =====================================================================
+   기기별 설정 — 1호(전자의 밀당)와 같은 규격
+   ===================================================================== */
+const PROFILES = {
+  phone:  {label:'폰',     ui:1,    minVis:.5, spd:.9,  handR:34, hint:'폰을 세워 두고, 상반신이 다 보이게 서 주세요.'},
+  tablet: {label:'태블릿', ui:1.25, minVis:.4, spd:1,   handR:42, hint:'조금 물러서서 상반신이 다 보이게 서 주세요.'},
+  laptop: {label:'노트북', ui:1.1,  minVis:.5, spd:1,   handR:38, hint:'카메라 앞에 상반신이 보이게 서 주세요.'},
+  tv:     {label:'TV',    ui:1.2,  minVis:.4, spd:1.1, handR:52, hint:'TV는 판정이 넓어요. 조금 떨어져 서 주세요.'}
+};
+
+/* =====================================================================
+   판정 기준 (가족·학생용이라 너그럽게)
+   ※ 시간: _S = 초, _MS = 밀리초. performance.now() 는 ms.
+   ※ 속도: 두 손목 속도의 평균, "어깨너비 / 초". 어깨너비로 나누므로
+      카메라 거리와 상관없이 같은 기준입니다.
+   ===================================================================== */
+const GAME_S = 40;            /* 한 판 길이(초) */
+const LIVES = 3;              /* 하트 */
+const SEG_MIN_S = 5, SEG_MAX_S = 8;   /* 상태가 유지되는 시간 (5~8초) */
+const FILL_S = 3.0;           /* 정확한 동작 3초 → 게이지 100% */
+const DRAIN_S = 2.4;          /* 잘못된 동작 2.4초 → 게이지 0% */
+const SOLID_MAX = .30;        /* 이보다 느리면 고체 OK (미세 떨림 수준) */
+const SOLID_HARD = .70;       /* 이보다 빠르면 "고체는 제자리 진동만 해요!" */
+const LIQ_MIN = .55, LIQ_MAX = 1.45;  /* 액체: 부드러운 흐름 구간 */
+const LIQ_SOFT = .32, LIQ_HARD = 1.95;/* 액체: 너무 느림 / 너무 격렬 */
+const GAS_MIN = 1.25;         /* 기체: 이보다 빠르면 활발한 운동 */
+const GAS_EASY = 1.02;        /* 만세(양팔 위)면 이 정도도 기체로 인정 */
+const GAS_LOW = .85;          /* 이보다 느리면 "더 크게!" */
+const WARN_S = .9;            /* 급속 냉각 예고 0.9초 */
+const FREEZE_S = 1.4;         /* 이 시간 동안 굳어야 통과 */
+const FREEZE_MOVE = .60;      /* 이보다 빠르게 움직이면 얼지 못한 것 */
+const FREEZE_BAD_S = .32;     /* 움직임이 이만큼 계속되면 실패 */
+const TEMP_MIN = -20, TEMP_MAX = 120; /* 온도계 눈금 */
+const TEMP = {solid:5, liquid:55, gas:105};
+const PTS_CLEAR = 260;        /* 상태 바꾸기 기본 점수 */
+const PTS_TIME = 180;         /* 빨리 바꿀수록 최대 +180 */
+const PTS_COMBO = 25;         /* 콤보 1당 */
+const PTS_EVENT = 200;        /* 급속 냉각 성공 */
+const HEAL_COMBO = 6;         /* 6콤보마다 하트 +1 (최대 3개) */
+
+const INFO = {
+  solid: {name:'고체', icon:'🧊', col:'#9be7ff', stage:0, say:'고체! 팔 내리고 가만히 있어요', tip:'팔 내리고 가만히'},
+  liquid:{name:'액체', icon:'💧', col:'#3fd6ff', stage:1, say:'액체! 부드럽게 흔들어요', tip:'양손을 부드럽게'},
+  gas:   {name:'기체', icon:'💨', col:'#6bf178', stage:2, say:'기체! 크게 활발하게 움직여요', tip:'크게 활발하게'}
+};
+const ORDER = ['solid', 'liquid', 'gas'];
+
+const NS = 0, LS = 11, RS = 12, LE = 13, RE = 14, LW = 15, RW = 16, LH = 23, RH = 24, LK = 25, RK = 26, LA = 27, RA = 28;
+const NEED = [LS, RS, LW, RW];              /* 필수: 어깨 2 + 손목 2 (상체 위주) */
+const OPT = [NS, LE, RE, LH, RH, LK, RK, LA, RA];
+const NAMES = {[LS]:'왼쪽 어깨', [RS]:'오른쪽 어깨', [LW]:'왼쪽 손목', [RW]:'오른쪽 손목'};
+
+/* ---------- 상태 ---------- */
+let dev = 'phone', prof = PROFILES.phone, facing = 'user', fit = 'contain', D = 1;
+let soundOn = localStorage.getItem('state-sound') !== 'off';
+let landmarker = null, stream = null, running = false, loopId = 0;
+let lastVT = -1, lastNow = 0, poses = [], screen = 'start';
+let G = {ox:0, oy:0, dw:1, dh:1, m:true};
+let cdOn = false, cdEnd = 0, readySince = 0;
+let toastT = 0, bannerT = 0, resetArmed = 0, warnT = 0;
+let mols = null, molCx = 0, molCy = 0, molSw = 120;
+let g = newGame();
+
+const rand = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+
+function newGame() {
+  return {state:'idle', score:0, lives:LIVES, combo:0, bestCombo:0, elapsed:0, time:GAME_S,
+          seg:null, att:{solid:0, liquid:0, gas:0}, clears:{solid:0, liquid:0, gas:0},
+          ev:null, evAt:[], evOk:0, evFail:0, temp:TEMP.solid, tempTarget:TEMP.solid, pracIdx:0,
+          pops:[], fx:[], msgT:0, lastMsg:'', flash:0, shake:0, prev:'play'};
+}
+
+/* ---------- 기기 / 화면 ---------- */
+function autoDevice() {
+  const touch = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+  if (touch) return Math.min(innerWidth, innerHeight) >= 600 ? 'tablet' : 'phone';
+  return innerWidth >= 1600 ? 'tv' : 'laptop';
+}
+function applyDevice(d) {
+  dev = d; prof = PROFILES[d];
+  document.documentElement.style.setProperty('--ui', prof.ui);
+  document.querySelectorAll('#devs .chip').forEach(b => b.classList.toggle('on', b.dataset.d === d));
+  $('#devHint').textContent = prof.hint;
+}
+function show(id) {
+  screen = id;
+  ['start', 'calib', 'game'].forEach(s => $('#' + s).classList.toggle('on', s === id));
+  $('#thermo').style.display = (id === 'game') ? 'flex' : 'none';
+}
+function toast(t) {
+  const el = $('#toast'); el.textContent = t; el.classList.remove('hidden'); el.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 2600);
+}
+function banner(txt, ms) {
+  const el = $('#banner'); el.textContent = txt; el.classList.add('show');
+  clearTimeout(bannerT); bannerT = setTimeout(() => el.classList.remove('show'), ms || 1600);
+}
+function resize() {
+  const R = Math.min(devicePixelRatio || 1, 2);
+  const w = Math.round(innerWidth * R), h = Math.round(innerHeight * R);
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  D = cv.width / innerWidth;
+}
+
+/* ---------- 전체화면 ---------- */
+const docEl = document.documentElement;
+const reqFS = docEl.requestFullscreen || docEl.webkitRequestFullscreen;
+const isFS = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+function paintFull() {
+  const f = isFS();
+  ['#btnFull', '#cFull', '#sFull'].forEach(s => setIcon(s, f ? 'exit' : 'full', s === '#btnFull' ? (f ? '원래대로' : '전체화면') : ''));
+}
+const FS_FAIL = '이 브라우저는 전체화면을 지원하지 않아요. 공유 메뉴에서 "홈 화면에 추가"로 열면 전체화면으로 실행돼요.';
+function toggleFull() {
+  if (!reqFS) { toast(FS_FAIL); return; }
+  try {
+    if (isFS()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    else { const r = reqFS.call(docEl); if (r && r.catch) r.catch(() => toast(FS_FAIL)); }
+  } catch (e) { toast(FS_FAIL); }
+}
+document.addEventListener('fullscreenchange', paintFull);
+document.addEventListener('webkitfullscreenchange', paintFull);
+
+/* ---------- 아이콘 ---------- */
+const ICON = {
+  pause:'<svg viewBox="0 0 24 24" width="26" height="26"><rect x="6" y="5" width="4.2" height="14" rx="1.2" fill="currentColor"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.2" fill="currentColor"/></svg>',
+  full:'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>',
+  exit:'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M9 4v5H4M15 4v5h5M15 20v-5h5M9 20v-5H4"/></svg>',
+  sound:'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.8 6a8.5 8.5 0 0 1 0 12"/></svg>',
+  mute:'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M17 9l5 6M22 9l-5 6"/></svg>',
+  voice:'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4.6 4.8h14.8v10.2h-8.3L7 18.8v-3.8H4.6z"/><path d="M8.6 8.6h6.8M8.6 11.8h4.2"/></svg>',
+  voiceOff:'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4.6 4.8h14.8v10.2h-8.3L7 18.8v-3.8H4.6z"/><path d="M9.7 8.4l4.6 4.6M14.3 8.4l-4.6 4.6"/></svg>',
+  fitAll:'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="3" y="6" width="18" height="12" rx="2"/></svg>',
+  fitFill:'<svg viewBox="0 0 24 24" width="26" height="26"><rect x="3" y="6" width="18" height="12" rx="2" fill="currentColor"/></svg>'
+};
+function setIcon(sel, name, cap) {
+  const el = $(sel); if (!el) return;
+  el.innerHTML = ICON[name] + (cap ? `<span class="cap">${cap}</span>` : '');
+}
+function paintFit() {
+  if (fit === 'contain') setIcon('#btnFit', 'fitAll', '전체');
+  else setIcon('#btnFit', 'fitFill', '꽉 참');
+}
+
+/* ---------- 기록 ---------- */
+const loadRec = () => { try { return JSON.parse(localStorage.getItem('state-dance-rec') || '{}'); } catch (e) { return {}; } };
+function showRecord() {
+  const r = loadRec();
+  $('#record').textContent = r.plays
+    ? `내 최고 점수 ${r.best || 0}점 · 총 ${r.plays}판`
+    : '아직 기록이 없어요. 한 판 해 볼까요?';
+}
+function saveRecord(score) {
+  const r = loadRec();
+  r.plays = (r.plays || 0) + 1;
+  if (r.best === undefined || score > r.best) r.best = score;
+  try { localStorage.setItem('state-dance-rec', JSON.stringify(r)); } catch (e) {}
+  return r.best;
+}
+$('#resetBtn').onclick = () => {
+  if (!resetArmed) {
+    resetArmed = setTimeout(() => { resetArmed = 0; $('#resetBtn').textContent = '기록 지우기'; }, 3000);
+    $('#resetBtn').textContent = '한 번 더 누르면 지워요';
+    return;
+  }
+  clearTimeout(resetArmed); resetArmed = 0;
+  try { localStorage.removeItem('state-dance-rec'); } catch (e) {}
+  $('#resetBtn').textContent = '기록 지우기';
+  showRecord();
+  toast('기록을 지웠어요');
+};
+
+/* ---------- 소리 ---------- */
+let actx = null;
+function ac() {
+  if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+  if (actx.state === 'suspended') actx.resume();
+  return actx;
+}
+function beep(f = 660, d = .12, type = 'sine') {
+  if (!soundOn) return;
+  try {
+    const c = ac(), t = c.currentTime, o = c.createOscillator(), gn = c.createGain();
+    o.type = type; o.frequency.value = f;
+    gn.gain.setValueAtTime(.16, t); gn.gain.exponentialRampToValueAtTime(.001, t + d);
+    o.connect(gn).connect(c.destination); o.start(t); o.stop(t + d);
+  } catch (e) {}
+}
+function paintSound() {
+  const on = soundOn;
+  setIcon('#btnSound', on ? 'sound' : 'mute', on ? '소리' : '무음');
+  $('#btnSound').classList.toggle('off', !on);
+  setIcon('#cSound', on ? 'sound' : 'mute');
+  setIcon('#sSound', on ? 'sound' : 'mute');
+}
+function toggleSound() {
+  soundOn = !soundOn;
+  try { localStorage.setItem('state-sound', soundOn ? 'on' : 'off'); } catch (e) {}
+  GS.setEnabled(soundOn);
+  if (!soundOn) GS.stopMusic();
+  else if (g.state === 'play') playMusic();
+  paintSound();
+}
+/* 음성 안내만 따로 켜고 끔 — 효과음·배경음(소리 버튼)과 별개 */
+function paintVoice() {
+  const on = GS.isVoiceEnabled();
+  setIcon('#btnVoice', on ? 'voice' : 'voiceOff', '음성');
+  $('#btnVoice').classList.toggle('off', !on);
+}
+function toggleVoice() {
+  const on = !GS.isVoiceEnabled();
+  GS.setVoiceEnabled(on);
+  paintVoice();
+  if (!on) return;
+  if (!soundOn) { toast('소리 버튼도 켜야 음성이 들려요'); return; }
+  GS.say('음성 안내를 켰어요');
+}
+document.addEventListener('click', e => {
+  if (e.target.closest && e.target.closest('button')) beep(740, .06, 'triangle');
+}, true);
+
+/* ---------- 카메라 / 모델 ---------- */
+async function ensureCamera() {
+  if (!stream) {
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: {facingMode: facing, width: {ideal: 1280}, height: {ideal: 720}}, audio: false
+    });
+    video.srcObject = stream;
+  }
+  await video.play();
+  if (!video.videoWidth) await new Promise(r => video.onloadedmetadata = r);
+}
+async function ensureModel() {
+  if (landmarker) return;
+  const vision = await FilesetResolver.forVisionTasks(WASM);
+  const opts = {runningMode: 'VIDEO', numPoses: 1, minPoseDetectionConfidence: .5, minPosePresenceConfidence: .5, minTrackingConfidence: .5};
+  try {
+    landmarker = await PoseLandmarker.createFromOptions(vision, {...opts, baseOptions: {modelAssetPath: MODEL, delegate: 'GPU'}});
+  } catch (e) {
+    landmarker = await PoseLandmarker.createFromOptions(vision, {...opts, baseOptions: {modelAssetPath: MODEL, delegate: 'CPU'}});
+  }
+}
+function stopCam() {
+  running = false;
+  if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+  video.srcObject = null;
+}
+function startLoop() {
+  running = true;
+  const my = ++loopId;
+  lastNow = performance.now();
+  requestAnimationFrame(t => frame(t, my));
+}
+
+/* ---------- 그리기: 영상 ---------- */
+function drawVideo() {
+  const W = cv.width, H = cv.height;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = '#060a18'; ctx.fillRect(0, 0, W, H);
+  const vw = video.videoWidth, vh = video.videoHeight;
+  if (!vw) return;
+  const s = fit === 'contain' ? Math.min(W / vw, H / vh) : Math.max(W / vw, H / vh);
+  const dw = vw * s, dh = vh * s, ox = (W - dw) / 2, oy = (H - dh) / 2;
+  const m = facing === 'user';
+  G = {ox, oy, dw, dh, m};
+  ctx.save();
+  if (m) { ctx.translate(W, 0); ctx.scale(-1, 1); ctx.drawImage(video, W - ox - dw, oy, dw, dh); }
+  else ctx.drawImage(video, ox, oy, dw, dh);
+  ctx.restore();
+  const gr = ctx.createLinearGradient(0, 0, 0, H);
+  gr.addColorStop(0, 'rgba(6,10,24,.64)'); gr.addColorStop(.3, 'rgba(6,10,24,.24)');
+  gr.addColorStop(.72, 'rgba(6,10,24,.26)'); gr.addColorStop(1, 'rgba(6,10,24,.74)');
+  ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
+}
+
+/* ---------- 몸 읽기 ----------
+   B.motion: 두 손목 속도의 평균(어깨너비/초) — 이 게임의 핵심 판정값
+   B.handsUp / B.handsDown: 양손이 어깨보다 위/아래인지
+   ===================================================================== */
+let sm = {};
+const SMOOTH = .45;
+let lastSw = 0, wVel = [0, 0];
+let B = {ok:false, core:false, sw:120, cx:innerWidth / 2, cy:innerHeight * .56, shY:innerHeight * .45,
+         w:[null, null], pts:{}, ex:{}, missing:[], lost:0, motion:0, handsUp:false, handsDown:false};
+function toXY(q) { return {x: (G.ox + (G.m ? 1 - q.x : q.x) * G.dw) / D, y: (G.oy + q.y * G.dh) / D}; }
+
+function updateBody(dt) {
+  const p = poses[0], pts = {}, ex = {}, missing = [];
+  const vis = i => { const q = p && p[i]; return q && (q.visibility === undefined ? 1 : q.visibility) >= prof.minVis ? q : null; };
+  const track = i => {
+    const q = vis(i); if (!q) { sm[i] = null; return null; }
+    const n = toXY(q), o = sm[i];
+    return sm[i] = o ? {x: o.x + (n.x - o.x) * SMOOTH, y: o.y + (n.y - o.y) * SMOOTH} : n;
+  };
+  for (const i of NEED) { const s = track(i); if (s) pts[i] = s; else missing.push(NAMES[i]); }
+  for (const i of OPT) { const s = track(i); if (s) ex[i] = s; }
+  B.pts = pts; B.ex = ex; B.missing = missing;
+  B.ok = missing.length === 0;
+  B.core = !!(pts[LS] && pts[RS]);
+  if (B.core) {
+    const w0 = Math.hypot(pts[LS].x - pts[RS].x, pts[LS].y - pts[RS].y);
+    lastSw = lastSw ? lastSw + (w0 - lastSw) * .12 : w0;
+    B.shY = (pts[LS].y + pts[RS].y) / 2;
+  }
+  B.sw = clamp(lastSw || innerHeight * .17, 60, innerWidth * .55);
+  if (B.core) {
+    const sx = (pts[LS].x + pts[RS].x) / 2, sy = (pts[LS].y + pts[RS].y) / 2;
+    const chestY = ex[LH] && ex[RH] ? (ex[LH].y + ex[RH].y) / 2 - B.sw * .15 : sy + B.sw * .55;
+    const nx = sx, ny = clamp(chestY, 90 + B.sw * .4, innerHeight - 40);
+    if (!B.init) { B.cx = nx; B.cy = ny; B.init = true; }
+    else { B.cx += (nx - B.cx) * .25; B.cy += (ny - B.cy) * .25; }
+  } else if (!B.init) { B.cx = innerWidth / 2; B.cy = innerHeight * .58; }
+  B.lost = missing.length ? B.lost + dt : 0;
+  B.handsUp = !!(pts[LW] && pts[RW] && pts[LW].y < B.shY - B.sw * .30 && pts[RW].y < B.shY - B.sw * .30);
+  B.handsDown = !!(pts[LW] && pts[RW] && pts[LW].y > B.shY + B.sw * .10 && pts[RW].y > B.shY + B.sw * .10);
+  [LW, RW].forEach((i, k) => {
+    const s = pts[i];
+    if (!s || !dt) { B.w[k] = s ? {x: s.x, y: s.y, vs: wVel[k] * .6} : null; return; }
+    const prev = B.w[k], raw = prev ? Math.hypot(s.x - prev.x, s.y - prev.y) / dt / B.sw : 0;
+    wVel[k] = wVel[k] * .45 + raw * .55;
+    B.w[k] = {x: s.x, y: s.y, vs: wVel[k]};
+  });
+  B.motion = (wVel[0] + wVel[1]) / 2;
+}
+
+/* ---------- 그리기: 몸 ---------- */
+const isFar = () => document.documentElement.classList.contains('far');
+function drawBodyBase(alpha) {
+  const {pts, ex} = B;
+  const a = alpha == null ? 1 : alpha;
+  ctx.save(); ctx.globalAlpha = a;
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  if (ex[LH] && ex[RH] && ex[LK] && ex[RK]) {
+    ctx.strokeStyle = 'rgba(63,214,255,.22)'; ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(ex[LH].x, ex[LH].y); ctx.lineTo(ex[LK].x, ex[LK].y);
+    ctx.moveTo(ex[RH].x, ex[RH].y); ctx.lineTo(ex[RK].x, ex[RK].y);
+    if (ex[LA] && ex[RA]) { ctx.moveTo(ex[LK].x, ex[LK].y); ctx.lineTo(ex[LA].x, ex[LA].y); ctx.moveTo(ex[RK].x, ex[RK].y); ctx.lineTo(ex[RA].x, ex[RA].y); }
+    ctx.stroke();
+  }
+  if (pts[LS] && pts[RS]) {
+    ctx.strokeStyle = 'rgba(63,214,255,.5)'; ctx.lineWidth = Math.max(5, B.sw * .07);
+    ctx.beginPath(); ctx.moveTo(pts[LS].x, pts[LS].y); ctx.lineTo(pts[RS].x, pts[RS].y); ctx.stroke();
+    [[LS, LE, LW], [RS, RE, RW]].forEach(a2 => {
+      const s0 = pts[a2[0]], w0 = pts[a2[2]]; if (!s0 || !w0) return;
+      const e0 = ex[a2[1]];
+      ctx.beginPath(); ctx.moveTo(s0.x, s0.y);
+      if (e0) ctx.lineTo(e0.x, e0.y);
+      ctx.lineTo(w0.x, w0.y); ctx.stroke();
+    });
+  }
+  ctx.restore();
+}
+function drawHands() {
+  B.w.forEach(w => {
+    if (!w) return;
+    const r = Math.max((prof.handR || 34) * .6, B.sw * .15);
+    const hot = clamp((w.vs - .5) / 1.5, 0, 1);
+    ctx.save();
+    ctx.beginPath(); ctx.arc(w.x, w.y, r, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(107,241,120,${.05 + .16 * hot})`; ctx.fill();
+    ctx.strokeStyle = `rgba(107,241,120,${.35 + .45 * hot})`; ctx.lineWidth = 2 + 2 * hot; ctx.stroke();
+    ctx.restore();
+  });
+}
+
+/* ---------- 분자 입자 ----------
+   내 몸 둘레에서 내 움직임 속도에 맞춰 함께 움직입니다.
+   고체: 격자(제자리 진동) · 액체: 둥글게 흐름 · 기체: 넓게 자유 운동
+   ===================================================================== */
+function ensureMols() {
+  if (mols && mols.length) return;
+  mols = [];
+  for (let i = 0; i < 15; i++) {
+    mols.push({i, x: B.cx, y: B.cy, vx: 0, vy: 0, a: i / 15 * 6.283 + rand(-.2, .2), base: i / 15 * 6.283, ph: rand(0, 6.28),
+               dir: Math.random() < .5 ? -1 : 1, size: rand(.82, 1.18), offX: 0, offY: 0});
+  }
+  molCx = B.cx; molCy = B.cy; molSw = B.sw;
+}
+function molState() {
+  if (g.ev && g.ev.phase === 'freeze') return 'solid';
+  if (g.ev) return g.seg ? g.seg.state : 'solid';
+  return g.seg ? g.seg.state : (screen === 'calib' ? 'liquid' : 'solid');
+}
+function updateMols(dt) {
+  ensureMols();
+  const st = molState();
+  const t = performance.now() / 1000;
+  /* 몸 중심과 어깨너비는 천천히 따라감 */
+  molCx += (B.cx - molCx) * .2; molCy += (B.cy - molCy) * .2; molSw += (B.sw - molSw) * .1;
+  const lvl = clamp(B.motion, 0, 2.2);
+  for (const m of mols) {
+    if (st === 'solid') {
+      const col = m.i % 5, row = Math.floor(m.i / 5);
+      const tx = molCx + (col - 2) * molSw * .34;
+      const ty = molCy + (row - 1) * molSw * .32;
+      const jit = 1 + lvl * 2.4;
+      m.x += (tx + Math.sin(t * 16 + m.ph) * 2.1 * jit - m.x) * .16;
+      m.y += (ty + Math.cos(t * 17 + m.ph) * 2.1 * jit - m.y) * .16;
+      m.vx = m.vy = 0;
+    } else if (st === 'liquid') {
+      /* 15개가 둘레에 고르게 흩어져 부드럽게 흐르되, 내 움직임이 클수록 더 많이 흔들림 */
+      const a0 = m.base + Math.sin(t * (.55 + lvl * .7) + m.ph) * (.18 + lvl * .38);
+      const rr = molSw * (.84 + .3 * Math.sin(t * (.7 + lvl * .5) + m.ph * 1.7));
+      const tx = molCx + Math.cos(a0) * rr;
+      const ty = molCy + Math.sin(a0) * rr * .82;
+      m.x += (tx - m.x) * .08; m.y += (ty - m.y) * .08;
+    } else {
+      if (!m.vx && !m.vy) { const a0 = rand(0, 6.28); m.vx = Math.cos(a0) * 140; m.vy = Math.sin(a0) * 140; }
+      const sp = 150 + lvl * 230;
+      const a0 = Math.atan2(m.vy, m.vx) + rand(-1, 1) * dt * 2.2;
+      m.vx = Math.cos(a0) * sp; m.vy = Math.sin(a0) * sp;
+      m.x += m.vx * dt; m.y += m.vy * dt;
+      const rx = Math.min(molSw * 1.75, innerWidth * .42), ry = Math.min(molSw * 1.45, innerHeight * .20);
+      const dx = (m.x - molCx) / rx, dy = (m.y - molCy) / ry;
+      const d2 = dx * dx + dy * dy;
+      if (d2 > 1) { const k = 1 / Math.sqrt(d2); m.x = molCx + (m.x - molCx) * k; m.y = molCy + (m.y - molCy) * k; m.vx *= -1; m.vy *= -1; }
+    }
+  }
+}
+const MCOL = {solid:[155,231,255], liquid:[63,214,255], gas:[107,241,120]};
+function drawMols() {
+  if (!mols) return;
+  const st = molState(), c = MCOL[st] || MCOL.liquid;
+  const r0 = clamp(molSw * .042, 4.5, 10);
+  /* 고체: 이웃끼리 결합선 */
+  if (st === 'solid') {
+    ctx.save(); ctx.strokeStyle = `rgba(${c[0]},${c[1]},${c[2]},.22)`; ctx.lineWidth = 1.5;
+    for (const m of mols) {
+      const right = mols[m.i + 1], down = mols[m.i + 5];
+      if (right && m.i % 5 < 4) { ctx.beginPath(); ctx.moveTo(m.x, m.y); ctx.lineTo(right.x, right.y); ctx.stroke(); }
+      if (down) { ctx.beginPath(); ctx.moveTo(m.x, m.y); ctx.lineTo(down.x, down.y); ctx.stroke(); }
+    }
+    ctx.restore();
+  }
+  const t = performance.now() / 1000;
+  for (const m of mols) {
+    const r = r0 * m.size;
+    const ang = t * (st === 'gas' ? 3.4 : 1.4) + m.ph;
+    ctx.save();
+    /* 작은 위성 원자 2개 (물 분자 느낌) */
+    for (const s of [-1, 1]) {
+      const sa = ang + s * 1.9;
+      ctx.beginPath(); ctx.arc(m.x + Math.cos(sa) * r * 1.05, m.y + Math.sin(sa) * r * 1.05, r * .46, 0, 6.283);
+      ctx.fillStyle = `rgba(${c[0]},${c[1]},${c[2]},.75)`; ctx.fill();
+    }
+    ctx.shadowColor = `rgba(${c[0]},${c[1]},${c[2]},.9)`; ctx.shadowBlur = st === 'gas' ? 14 : 8;
+    const gr = ctx.createRadialGradient(m.x - r * .32, m.y - r * .35, r * .12, m.x, m.y, r);
+    gr.addColorStop(0, '#ffffff'); gr.addColorStop(.42, `rgb(${c[0]},${c[1]},${c[2]})`); gr.addColorStop(1, `rgba(${c[0]},${c[1]},${c[2]},.15)`);
+    ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(m.x, m.y, r, 0, 6.283); ctx.fill();
+    ctx.shadowBlur = 0;
+    if (r >= 6) {
+      ctx.fillStyle = 'rgba(6,16,28,.85)';
+      ctx.beginPath(); ctx.arc(m.x - r * .3, m.y - r * .08, Math.max(1, r * .14), 0, 6.283); ctx.arc(m.x + r * .3, m.y - r * .08, Math.max(1, r * .14), 0, 6.283); ctx.fill();
+    }
+    ctx.restore();
+  }
+}
+
+/* ---------- 그리기: 효과 ---------- */
+function drawFx() {
+  for (const f of g.fx) {
+    const k = f.t / f.life, a = Math.max(0, 1 - k);
+    ctx.save(); ctx.globalAlpha = a;
+    if (f.type === 'ring') {
+      ctx.strokeStyle = f.col; ctx.lineWidth = 3 + 5 * a;
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.r0 + (f.r1 - f.r0) * k, 0, Math.PI * 2); ctx.stroke();
+    } else if (f.type === 'spark') {
+      ctx.strokeStyle = f.col; ctx.lineWidth = 3;
+      for (let i = 0; i < f.n; i++) {
+        const ang = f.a0 + i / f.n * Math.PI * 2, d0 = f.r0 + (f.r1 - f.r0) * k;
+        ctx.beginPath(); ctx.moveTo(f.x + Math.cos(ang) * d0, f.y + Math.sin(ang) * d0);
+        ctx.lineTo(f.x + Math.cos(ang) * (d0 + 10 * a), f.y + Math.sin(ang) * (d0 + 10 * a)); ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+}
+function drawPops() {
+  for (const p of g.pops) {
+    const k = p.t / .95, a = Math.max(0, 1 - k), y = p.y - p.t * 52;
+    ctx.save(); ctx.globalAlpha = a;
+    ctx.font = `900 ${Math.round((p.size || 22) * (isFar() ? 1.25 : 1) * prof.ui)}px -apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.lineWidth = 5; ctx.strokeStyle = '#05071a'; ctx.strokeText(p.txt, p.x, y);
+    ctx.fillStyle = p.col; ctx.fillText(p.txt, p.x, y);
+    ctx.restore();
+  }
+}
+function drawFrame() {
+  ctx.setTransform(D, 0, 0, D, 0, 0);
+  if (screen === 'game' || screen === 'calib') {
+    const sh = g.shake > 0 ? g.shake * 9 : 0;
+    ctx.save();
+    if (sh) ctx.translate(rand(-sh, sh), rand(-sh, sh));
+    drawBodyBase(screen === 'calib' ? .9 : .6);
+    drawMols();
+    drawFx();
+    drawPops();
+    ctx.restore();
+    drawHands();
+  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+}
+
+/* ---------- 루프 ---------- */
+function frame(now, my) {
+  if (my !== loopId || !running) return;
+  const dt = Math.min(.05, (now - lastNow) / 1000); lastNow = now;
+  if (landmarker && video.readyState >= 2 && video.currentTime !== lastVT) {
+    lastVT = video.currentTime;
+    try { poses = landmarker.detectForVideo(video, now).landmarks || []; } catch (e) {}
+  }
+  resize();
+  drawVideo();
+  updateBody(dt);
+  if (screen === 'calib') { updateMols(dt); calibTick(now); }
+  else if (screen === 'game') {
+    if (g.state === 'play') playTick(dt);
+    else if (g.state === 'prac') pracTick(dt);
+    updateMols(dt);
+    if (g.state !== 'pause' && g.state !== 'ask') paintHUD();
+  }
+  drawFrame();
+  requestAnimationFrame(t => frame(t, my));
+}
+
+/* ---------- 카메라 준비 ---------- */
+async function openCalib() {
+  show('calib');
+  $('#readyMsg').textContent = '카메라와 몸 인식을 준비하고 있어요…';
+  cdOn = false; readySince = 0;
+  try { await ensureCamera(); await ensureModel(); }
+  catch (e) {
+    toast('카메라를 켤 수 없어요. 카메라 권한을 허용했는지 확인해 주세요.');
+    stopCam(); show('start'); showRecord(); return;
+  }
+  if (!running) startLoop();
+}
+function calibTick(now) {
+  const msg = $('#readyMsg');
+  if (cdOn) {
+    const left = Math.ceil((cdEnd - now) / 1000);
+    if (left <= 0) { cdOn = false; startGame(); return; }
+    msg.textContent = `좋아요! ${left}초 뒤에 시작해요`;
+    return;
+  }
+  if (!poses[0]) { msg.textContent = '카메라에 상반신이 보이도록 서 주세요'; readySince = 0; return; }
+  if (!(B.pts[LS] && B.pts[RS] && B.pts[LW] && B.pts[RW])) {
+    msg.textContent = '양 어깨와 손목이 화면에 보이게 서 주세요'; readySince = 0; return;
+  }
+  if (!readySince) readySince = now;
+  if (now - readySince > 1200) {
+    cdOn = true; cdEnd = now + 4000;
+    msg.textContent = '좋아요! 4초 뒤에 시작해요';
+  } else {
+    msg.textContent = '그대로 있어 주세요';
+  }
+}
+
+/* ---------- HUD ---------- */
+const TUTO = 'state';
+const HEART = '<svg viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11a4.6 4.6 0 0 1 8-3 4.6 4.6 0 0 1 8 3c0 5.8-8 11-8 11z" fill="COL" stroke="#05071a" stroke-width="1.4"/></svg>';
+function paintHUD() {
+  let h = ''; for (let i = 0; i < LIVES; i++) h += HEART.replace('COL', i < g.lives ? '#ff4d6d' : '#3a4256');
+  $('#hHearts').innerHTML = h;
+  $('#hScore').textContent = g.score;
+  $('#hCombo').textContent = '×' + g.combo;
+  $('#hCombo').classList.toggle('on', g.combo >= 3);
+  const prac = g.state === 'prac';
+  $('#tSec').textContent = prac ? '∞' : Math.ceil(g.time);
+  $('#tFill').style.width = (prac ? 100 : clamp(g.time / GAME_S * 100, 0, 100)) + '%';
+  const el = $('#tState'), fill = $('#gFill');
+  let label = '분자 운동 게이지', pct = 0, col = '#3fd6ff', cold = false;
+  if (g.ev) {
+    const e = g.ev;
+    cold = true;
+    if (e.phase === 'warn') {
+      el.textContent = '❄️ 급속 냉각!';
+      label = '곧 얼어붙어요!';
+      pct = e.t / WARN_S * 100;
+    } else {
+      el.textContent = '❄️ 얼어붙어요!';
+      label = '굳는 중…';
+      pct = (1 - e.t / FREEZE_S) * 100;
+    }
+    col = '#7dd3fc';
+  } else if (g.seg) {
+    const info = INFO[g.seg.state];
+    el.textContent = info.icon + ' ' + info.name;
+    col = info.col;
+    pct = g.seg.gauge * 100;
+    if (g.seg.hold > 0) label = '완료! 다음 온도로';
+    else label = '분자 운동 게이지';
+  } else {
+    el.textContent = '🧊 고체';
+  }
+  el.classList.toggle('cold', cold);
+  el.style.setProperty('--c', cold ? '#7dd3fc' : col);
+  fill.style.width = clamp(pct, 0, 100) + '%';
+  fill.style.background = cold ? '#7dd3fc' : col;
+  $('#gLabel').textContent = label;
+  /* 온도계 */
+  const tf = clamp((g.temp - TEMP_MIN) / (TEMP_MAX - TEMP_MIN) * 100, 0, 100);
+  const tcol = g.temp < 20 ? '#7dd3fc' : g.temp < 80 ? '#ffd23f' : '#ff6a3d';
+  $('#thFill').style.height = tf + '%';
+  $('#thFill').style.background = tcol;
+  $('#thVal').textContent = Math.round(g.temp) + '°C';
+  $('#thVal').style.color = tcol;
+  document.querySelector('#thermo .bulb').style.background = `radial-gradient(circle at 35% 30%,#fff,${tcol} 72%)`;
+  $('#thermo').classList.toggle('cold', cold || g.temp < 0);
+}
+
+/* ---------- 판정 ----------
+   rate 는 게이지 변화 속도(1 = FILL_S 동안 100%). tier 'none' 이면 채우지 않음.
+   ===================================================================== */
+function judgeAction(state) {
+  if (!B.ok) return {tier:'none', rate:0, msg:'양손과 어깨가 보이게 서 주세요'};
+  const v = B.motion;
+  if (state === 'solid') {
+    if (B.handsUp) return {tier:'wrong', rate:-1 / DRAIN_S, msg:'팔을 몸 쪽으로 내려 주세요'};
+    if (v <= SOLID_MAX) return {tier:'perfect', rate:1 / FILL_S, msg:''};
+    if (v <= SOLID_HARD) return {tier:'partial', rate:.42 / FILL_S, msg:''};
+    return {tier:'wrong', rate:-1 / DRAIN_S, msg:'고체는 제자리 진동만 해요!'};
+  }
+  if (state === 'liquid') {
+    if (v < LIQ_SOFT) return {tier:'wrong', rate:-.6 / DRAIN_S, msg:'멈춰 있으면 액체가 아니에요! 부드럽게 흔들어요'};
+    if (v < LIQ_MIN) return {tier:'partial', rate:.45 / FILL_S, msg:''};
+    if (v <= LIQ_MAX) return {tier:'perfect', rate:1 / FILL_S, msg:''};
+    if (v < LIQ_HARD) return {tier:'partial', rate:.4 / FILL_S, msg:''};
+    return {tier:'wrong', rate:-1 / DRAIN_S, msg:'너무 격렬해요! 그건 기체예요!'};
+  }
+  /* gas */
+  if (v >= GAS_MIN || (B.handsUp && v >= GAS_EASY)) return {tier:'perfect', rate:1 / FILL_S, msg:''};
+  if (v >= GAS_LOW) return {tier:'partial', rate:.5 / FILL_S, msg:''};
+  return {tier:'wrong', rate:-.7 / DRAIN_S, msg:'더 크게! 기체는 활발하게 움직여요!'};
+}
+
+/* ---------- 게임 흐름 ---------- */
+function playMusic() {
+  if (!soundOn || !g.seg) return;
+  GS.music('state', INFO[g.seg.state].stage);
+}
+function missHeart(msg, x, y) {
+  if (g.state !== 'play') return;
+  g.combo = 0;
+  g.lives -= 1;
+  flashWarn('bad'); GS.fail(); GS.say(msg, {gap: 2500});
+  banner(msg, 1600);
+  pop(x, y, '하트 −1', '#ff4d6d', 26);
+  paintHUD();
+  if (g.lives <= 0) finishGame(false);
+}
+function pop(x, y, txt, col, size) { g.pops.push({x, y, t: 0, txt, col: col || '#6bf178', size: size || 22}); }
+function ring(x, y, r0, r1, col, life) { g.fx.push({type:'ring', x, y, r0, r1, col: col || '#ffd23f', t: 0, life: life || .5}); }
+function sparks(x, y, col) { g.fx.push({type:'spark', x, y, r0: 6, r1: 46, n: 10, a0: .3, col: col || '#ffd23f', t: 0, life: .45}); }
+
+function guidance(msg) {
+  if (!msg) return;
+  const now = performance.now();
+  if (msg === g.lastMsg && now - g.msgT < 3000) return;
+  g.lastMsg = msg; g.msgT = now;
+  banner(msg, 1600);
+  if (msg === '고체는 제자리 진동만 해요!' || msg === '너무 격렬해요! 그건 기체예요!') GS.say(msg, {gap: 4000});
+}
+function flashWarn(mode) {
+  const el = $('#warnFlash');
+  el.classList.toggle('ok', mode === 'ok');
+  el.classList.toggle('cold', mode === 'cold');
+  el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+  clearTimeout(warnT); warnT = setTimeout(() => el.classList.remove('on'), 340);
+}
+
+function setSegment(state, first) {
+  const info = INFO[state];
+  g.seg = {state, dur: g.state === 'prac' ? 9 : rand(SEG_MIN_S, SEG_MAX_S), t: 0, gauge: 0, hold: 0};
+  g.att[state]++;
+  g.tempTarget = TEMP[state];
+  g.lastMsg = '';
+  if (!first) {
+    banner(`🌡 ${TEMP[state]}°C · ${info.icon} ${info.name}! ${info.tip}`, 2000);
+    GS.say(info.say);
+    GS.stage();
+  }
+  playMusic();
+  if (g.state === 'prac') pracProg();
+  paintHUD();
+}
+function nextSegment() {
+  if (g.state === 'prac') {
+    if (g.pracIdx >= ORDER.length) { askPractice(); return; }
+    setSegment(ORDER[g.pracIdx], false);
+    return;
+  }
+  if (g.state !== 'play') return;
+  const cur = g.seg ? g.seg.state : null;
+  const pool = ORDER.filter(s => s !== cur);
+  setSegment(pick(pool), false);
+}
+function clearSegment() {
+  const s = g.seg, info = INFO[s.state];
+  g.clears[s.state]++;
+  if (g.state === 'play') {
+    const bonus = Math.round(PTS_TIME * Math.max(0, 1 - s.t / s.dur));
+    const pts = PTS_CLEAR + bonus + Math.min(g.combo, 8) * PTS_COMBO;
+    g.score += pts;
+    g.combo++; g.bestCombo = Math.max(g.bestCombo, g.combo);
+    pop(B.cx, B.cy - B.sw * .55, `+${pts}`, info.col, 26);
+    ring(B.cx, B.cy, 20, B.sw * 1.1, info.col, .55);
+    sparks(B.cx, B.cy, info.col);
+    flashWarn('ok');
+    GS.success(Math.min(g.combo, 5));
+    banner(`${info.icon} ${info.name} 완벽! 다음 온도로!`, 1600);
+    GS.say(`${info.name} 완벽!`, {gap: 1500});
+    if (g.combo > 0 && g.combo % HEAL_COMBO === 0 && g.lives < LIVES) {
+      g.lives++;
+      pop(B.cx, B.cy - B.sw * .8, '하트 +1', '#ff8fb1', 22);
+      GS.say('하트 회복!', {gap: 3000});
+    }
+    s.gauge = 1; s.hold = .8;
+  } else {
+    g.pracIdx++;
+    pop(B.cx, B.cy - B.sw * .55, `${info.icon} 좋아요!`, info.col, 24);
+    GS.success(2);
+    if (g.pracIdx >= ORDER.length) { askPractice(); return; }
+    setSegment(ORDER[g.pracIdx], false);
+    return;
+  }
+  paintHUD();
+}
+function missSegment() {
+  g.combo = 0;
+  banner('🌡 온도가 바뀌어요! 다음 상태에 도전!', 1700);
+  GS.miss();
+  g.seg.hold = .45;
+  paintHUD();
+}
+
+function startEvent() {
+  if (!g.evAt.length || g.state !== 'play') return;
+  g.evAt.shift();
+  g.ev = {phase:'warn', t:0, bad:0};
+  g.tempTarget = -25;
+  banner('❄️ 급속 냉각! 곧 얼어붙어요!', 1200);
+  GS.say('급속 냉각! 팔 내리고 얼어붙어요!', {gap: 3000});
+  GS.tone({f: 900, f2: 240, dur: .8, type: 'sawtooth', vol: .18});
+  flashWarn('cold');
+  paintHUD();
+}
+function eventTick(dt) {
+  const e = g.ev;
+  if (!e) return;
+  e.t += dt;
+  if (e.phase === 'warn') {
+    if (e.t >= WARN_S) {
+      e.phase = 'freeze'; e.t = 0; e.bad = 0;
+      banner('지금! 멈춰!! 🧊', 1200);
+      GS.say('지금 멈춰!', {gap: 2000});
+      GS.tone({f: 1200, dur: .16, type: 'square', vol: .25});
+    }
+    return;
+  }
+  const v = B.motion;
+  if (B.ok) {
+    if (v > FREEZE_MOVE) e.bad += dt; else e.bad = 0;
+    if (v > 1.6 || e.bad > FREEZE_BAD_S) { failEvent(); return; }
+  }
+  if (e.t >= FREEZE_S) successEvent();
+}
+function failEvent() {
+  g.evFail++;
+  g.ev = null;
+  g.tempTarget = g.seg ? TEMP[g.seg.state] : TEMP.solid;
+  missHeart('얼지 못했어요! 급속 냉각 실패', B.cx, B.cy - B.sw * .4);
+}
+function successEvent() {
+  g.evOk++;
+  g.score += PTS_EVENT;
+  g.combo++; g.bestCombo = Math.max(g.bestCombo, g.combo);
+  g.ev = null;
+  g.tempTarget = g.seg ? TEMP[g.seg.state] : TEMP.solid;
+  pop(B.cx, B.cy - B.sw * .55, `+${PTS_EVENT} 얼음 완성!`, '#7dd3fc', 26);
+  ring(B.cx, B.cy, 20, B.sw * 1.2, '#7dd3fc', .6);
+  flashWarn('ok');
+  GS.success(4); GS.say('완벽한 급속 냉각!', {gap: 2500});
+  banner('완벽한 급속 냉각! 🧊', 1600);
+  paintHUD();
+}
+
+function playTick(dt) {
+  g.elapsed += dt;
+  g.time = Math.max(0, GAME_S - g.elapsed);
+  g.temp += (g.tempTarget - g.temp) * Math.min(1, dt * 2.4);
+  if (g.ev) { eventTick(dt); if (g.time <= 0) finishGame(g.lives > 0); return; }
+  if (g.evAt.length && g.elapsed >= g.evAt[0] && g.time > 5 && g.seg && g.seg.t > .8 && !(g.seg.hold > 0)) startEvent();
+  if (g.ev) { eventTick(0); return; }
+  segmentTick(dt);
+  if (g.time <= 0) finishGame(g.lives > 0);
+}
+function pracTick(dt) {
+  g.temp += (g.tempTarget - g.temp) * Math.min(1, dt * 2.4);
+  segmentTick(dt);
+}
+function segmentTick(dt) {
+  const s = g.seg;
+  if (!s || (g.state !== 'play' && g.state !== 'prac')) return;
+  if (s.hold > 0) {
+    s.hold -= dt;
+    if (s.hold <= 0) nextSegment();
+    return;
+  }
+  s.t += dt;
+  const j = judgeAction(s.state);
+  const rate = j.rate * (g.state === 'prac' ? 1.25 : 1);
+  if (j.msg && rate <= 0) guidance(j.msg);
+  s.gauge = clamp(s.gauge + rate * dt, 0, 1);
+  if (s.gauge >= 1) clearSegment();
+  else if (s.t >= s.dur) missSegment();
+}
+
+/* ---------- 연습 모드 ---------- */
+function startGame() {
+  $('#game').classList.remove('over');
+  $('#hud').style.display = '';
+  if (!Tutorial.needs(TUTO)) { startRealGame(); return; }
+  show('game'); g = newGame(); paintHUD(); paintFit(); paintSound(); paintVoice(); paintFull();
+  Tutorial.show({
+    title: '분자 운동 댄스 · 연습',
+    steps: [
+      {demo: 'stateSolid', name: '🧊 고체 — 제자리 진동', text: '팔을 몸 쪽으로 내리고, 숨만 쉬듯 아주 작게 떨기만 해요. 크게 움직이면 분자들이 흩어져요!'},
+      {demo: 'stateLiquid', name: '💧 액체 — 부드러운 흐름', text: '양손과 팔을 적당한 속도로 부드럽게 흔들어요. 멈춰도 안 되고, 너무 격렬해도 안 돼요.'},
+      {demo: 'stateGas', name: '💨 기체 — 활발한 자유 운동', text: '양팔을 크고 빠르게 흔들거나 만세를 해요. 움직임이 클수록 게이지가 빨리 차요!'},
+      {demo: 'stateFreeze', name: '❄️ 급속 냉각 — 얼음!', text: '0.9초 예고가 뜨면 곧바로 팔을 내리고 딱 멈춰요. 못 멈추면 하트가 하나 줄어요.'}
+    ],
+    onGo: startPractice,
+    onSkip: () => { Tutorial.done(TUTO); Tutorial.unskip(); startRealGame(); }
+  });
+}
+function startPractice() {
+  g = newGame();
+  g.state = 'prac'; g.pracIdx = 0;
+  $('#game').classList.remove('over');
+  $('#hud').style.display = '';
+  setSegment('solid', true);
+  paintHUD(); paintFit(); paintSound(); paintVoice(); paintFull();
+  Tutorial.skip(() => { g.state = 'idle'; Tutorial.done(TUTO); Tutorial.unskip(); startRealGame(); });
+  Tutorial.prog(`연습 ${g.pracIdx}/3 · 🧊 고체부터`);
+  banner('연습이에요! 하트는 줄지 않아요', 2200);
+  GS.say('연습이에요! 하트는 줄지 않아요');
+}
+function askPractice() {
+  g.state = 'ask';
+  Tutorial.ask({
+    onGo: () => { Tutorial.done(TUTO); Tutorial.unskip(); startRealGame(); },
+    onMore: () => { g.state = 'prac'; g.pracIdx = 0; setSegment('solid', false); Tutorial.skip(() => { g.state = 'idle'; Tutorial.done(TUTO); startRealGame(); }); }
+  });
+}
+function pracProg() {
+  const names = ['🧊 고체', '💧 액체', '💨 기체'];
+  Tutorial.prog(`연습 ${Math.min(g.pracIdx, 3)}/3 · ${names[Math.min(g.pracIdx, 2)]}`);
+}
+
+/* ---------- 진짜 게임 ---------- */
+function startRealGame() {
+  Tutorial.unskip();
+  show('game');
+  $('#game').classList.remove('over');
+  $('#hud').style.display = '';
+  g = newGame();
+  g.state = 'play';
+  g.temp = TEMP.solid; g.tempTarget = TEMP.solid;
+  g.evAt = [Math.round(rand(8, 12)), Math.round(rand(18, 24)), Math.round(rand(29, 34))];
+  setSegment('solid', true);
+  paintHUD(); paintFit(); paintSound(); paintVoice(); paintFull();
+  banner('🌡 5°C · 🧊 고체부터 시작!', 2300);
+  GS.say('시작! 온도계를 보고 그 상태의 분자처럼 움직여요', {gap: 3000});
+  playMusic();
+}
+
+/* ---------- 일시정지 ---------- */
+function pauseGame() {
+  if (g.state !== 'play' && g.state !== 'prac') return;
+  g.prev = g.state; g.state = 'pause';
+  GS.stopMusic();
+  $('#pauseOverlay').classList.remove('hidden');
+}
+function resumeGame() {
+  if (g.state !== 'pause') return;
+  g.state = g.prev || 'play';
+  $('#pauseOverlay').classList.add('hidden');
+  if (g.state === 'play') playMusic();
+}
+function quitGame() {
+  Tutorial.unskip(); GS.stopMusic();
+  g.state = 'idle'; g.pops = []; g.fx = []; g.ev = null;
+  $('#pauseOverlay').classList.add('hidden');
+  $('#toast').classList.remove('show');
+  stopCam(); show('start'); showRecord();
+}
+
+/* ---------- 결과 ---------- */
+function gradeFor(score) {
+  if (score >= 4000) return '🧪 아보가드로급 분자 마스터';
+  if (score >= 2800) return '상태 변화 박사';
+  if (score >= 1700) return '분자 운동 연구원';
+  return '새싹 분자 탐험가';
+}
+const pctOf = (a, c) => a ? Math.round(c / a * 100) : 0;
+function finishGame(win) {
+  if (g.state === 'over') return;
+  g.state = 'over';
+  $('#game').classList.add('over');
+  GS.stopMusic(); g.ev = null;
+  const best = saveRecord(g.score);
+  if (win) GS.win(); else GS.over();
+  setTimeout(() => GS.say(win ? '실험 성공! 온도가 높을수록 분자가 활발해요' : '실험 종료! 다시 도전해 봐요'), 800);
+  $('#resTitle').textContent = win ? '실험 성공!' : '실험 종료!';
+  $('#resScore').textContent = g.score;
+  $('#grade').innerHTML = `<em>${gradeFor(g.score)}</em>` + (g.evOk > 0 && g.evFail === 0 ? ' · 냉각 무결점!' : '');
+  $('#resSolid').textContent = pctOf(g.att.solid, g.clears.solid) + '%';
+  $('#resLiquid').textContent = pctOf(g.att.liquid, g.clears.liquid) + '%';
+  $('#resGas').textContent = pctOf(g.att.gas, g.clears.gas) + '%';
+  $('#resCombo').textContent = g.bestCombo;
+  $('#missLine').innerHTML = [
+    `🧊 고체 ${g.clears.solid}/${g.att.solid}`, `💧 액체 ${g.clears.liquid}/${g.att.liquid}`, `💨 기체 ${g.clears.gas}/${g.att.gas}`,
+    `❄️ 냉각 실패 ${g.evFail}회`, `최고 기록 ${best}점`
+  ].map(t => `<span class="seg">${t}</span>`).join(' · ');
+  $('#hud').style.display = 'none';
+  $('#banner').classList.remove('show');
+  $('#toast').classList.remove('show');
+  $('#thermo').style.display = 'none';
+  stopCam();
+  g.pops = []; g.fx = [];
+  drawVideo();
+  $('#result').style.display = 'flex';
+}
+
+/* ---------- 버튼 ---------- */
+document.querySelectorAll('#devs .chip').forEach(b => b.onclick = () => applyDevice(b.dataset.d));
+$('#goBtn').onclick = openCalib;
+$('#calibBack').onclick = () => { stopCam(); show('start'); showRecord(); };
+$('#btnPause').onclick = pauseGame;
+$('#resumeBtn').onclick = resumeGame;
+$('#quitBtn').onclick = quitGame;
+$('#againBtn').onclick = () => { $('#result').style.display = 'none'; openCalib(); };
+$('#menuBtn').onclick = () => { $('#result').style.display = 'none'; stopCam(); show('start'); showRecord(); };
+$('#btnFit').onclick = () => {
+  fit = fit === 'contain' ? 'cover' : 'contain'; paintFit();
+  toast(fit === 'contain' ? '화면 전체가 다 보여요' : '화면을 꽉 채워서 크게 봐요');
+};
+['#btnFull', '#cFull', '#sFull'].forEach(s => $(s).onclick = toggleFull);
+['#btnSound', '#cSound', '#sSound'].forEach(s => $(s).onclick = toggleSound);
+$('#btnVoice').onclick = toggleVoice;
+document.addEventListener('visibilitychange', () => { if (document.hidden && screen === 'game') pauseGame(); });
+
+/* ---------- 시작 ---------- */
+applyDevice(autoDevice());
+setIcon('#btnPause', 'pause', '멈춤');
+GS.setEnabled(soundOn);
+paintSound(); paintVoice(); paintFull(); paintFit();
+showRecord();
+show('start');
+</script>
+</body>
+</html>
