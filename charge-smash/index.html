@@ -43,16 +43,21 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
 /* ---------- 게임 화면 ---------- */
 #game{display:none;position:fixed;inset:0;z-index:3}
 #game.on{display:block}
-#hud{position:fixed;left:.6rem;right:.6rem;top:calc(.6rem + var(--sat));display:flex;flex-direction:column;gap:.4rem;z-index:5;pointer-events:none}
-.hudrow{display:flex;justify-content:space-between;align-items:flex-start;gap:.5rem}
-.hudrow .mid{align-self:flex-start}
-.hearts{align-self:center;display:flex;gap:.25rem;padding:.45rem .7rem;align-items:center}
-.hearts svg{width:1.45rem;height:1.45rem;display:block}
-.trow{display:flex;align-items:center;gap:.5rem}
-.tbar{flex:1;height:.9rem;border-radius:999px;background:rgba(255,255,255,.18);border:2px solid rgba(63,214,255,.5);overflow:hidden}
+#hud{position:fixed;left:.6rem;right:.6rem;top:calc(.6rem + var(--sat));display:flex;flex-direction:column;gap:.35rem;z-index:5;pointer-events:none}
+.hudrow{display:flex;justify-content:space-between;align-items:stretch;gap:.4rem}
+.hudrow .hud-box{flex:0 0 auto;padding:.22rem .55rem;min-width:4.4rem}
+.hudrow .hud-box b{font-size:1.5rem}
+.hudrow .hud-box small{font-size:.8rem}
+.hearts{align-self:center;display:flex;gap:.2rem;padding:.28rem .55rem;align-items:center}
+.hearts svg{width:1.15rem;height:1.15rem;display:block}
+.trow{display:flex;align-items:center;gap:.45rem}
+.tbar{flex:1;height:.8rem;border-radius:999px;background:rgba(255,255,255,.18);border:2px solid rgba(63,214,255,.5);overflow:hidden}
 .tbar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#3fd6ff,#6bf178)}
-#tSec{min-width:3.2rem;text-align:right;font-size:1.6rem;font-weight:900;color:var(--yel);text-shadow:0 .12rem 0 var(--ink)}
-#hud .guide{align-self:center;font-size:1rem}
+#tSec{min-width:2.6rem;text-align:right;font-size:1.4rem;font-weight:900;color:var(--yel);text-shadow:0 .12rem 0 var(--ink)}
+#hCombo{min-width:3.3rem;text-align:center;font-size:1.15rem;font-weight:900;color:#9fb3cc;padding:.12rem .35rem;border-radius:.55rem;
+  background:rgba(6,12,22,.66);border:1.5px solid rgba(63,214,255,.3);transition:color .2s,border-color .2s}
+#hCombo.on{color:var(--yel);border-color:rgba(255,210,63,.8)}
+#hud .guide{align-self:center;font-size:.88rem}
 #banner{position:fixed;left:50%;top:calc(10.6rem + var(--sat));transform:translateX(-50%);z-index:6;padding:.5rem 1rem;font-size:1.3rem;font-weight:900;text-align:center;
   white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .25s}
 #banner.show{opacity:1}
@@ -63,6 +68,10 @@ video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-event
 #warnFlash.ok{background:radial-gradient(ellipse at center,rgba(52,211,153,0) 42%,rgba(52,211,153,.5) 100%)}
 #comboBox.on b{color:var(--yel)}
 #comboBox b{transition:color .2s}
+
+/* 첫 화면 기기 칩이 화면 밖으로 넘치지 않게 */
+#start .row{max-width:100%}
+#devs .chip{padding:.45rem .85rem}
 
 /* ---------- 결과 ---------- */
 #result .panel{gap:.7rem}
@@ -149,15 +158,15 @@ body.embed .hud-box{min-width:4.6rem}
   <div id="hud">
     <div class="hudrow">
       <div class="hud-box glass"><small>SCORE</small><b id="hScore">0</b></div>
-      <div class="hud-box glass" id="comboBox"><small>COMBO</small><b id="hCombo">×0</b></div>
+      <div class="hearts glass" id="hHearts"></div>
       <div class="hud-box glass"><small>WAVE</small><b id="hWave">1/3</b></div>
     </div>
-    <div class="hearts glass" id="hHearts"></div>
     <div class="trow">
+      <b id="hCombo">×0</b>
       <div class="tbar"><i id="tFill"></i></div>
       <b id="tSec">40</b>
     </div>
-    <p class="guide">− 전자는 팔로 쳐내기 · + 양성자는 두 손으로 받기</p>
+    <p class="guide">− 쳐내기 · + 두 손으로 받기</p>
   </div>
   <div id="banner" class="glass"></div>
   <div class="corner">
@@ -754,7 +763,7 @@ function paintHUD() {
   $('#hHearts').innerHTML = h;
   $('#hScore').textContent = g.score;
   $('#hCombo').textContent = '×' + g.combo;
-  $('#comboBox').classList.toggle('on', g.combo >= 3);
+  $('#hCombo').classList.toggle('on', g.combo >= 3);
   $('#hWave').textContent = (g.wave + 1) + '/' + WAVES.length;
   $('#tFill').style.width = clamp(g.time / GAME_S * 100, 0, 100) + '%';
   $('#tSec').textContent = Math.ceil(g.time);
@@ -946,12 +955,13 @@ function spawnCharge(force, prac) {
   const r = kind === 'e' ? clamp(sw * .145, 15, 34) : clamp(sw * .16, 17, 36);
   const [pt, pb] = playfield();
   const x = rand(innerWidth * .12, innerWidth * .88);
-  const speed = BASE_FALL * prof.spd * (prac ? .72 : cfg.speed) * (kind === 'p' ? .92 : 1);
+  const speed = BASE_FALL * prof.spd * (prac ? .78 : cfg.speed) * (kind === 'p' ? .92 : 1);
   const tx = clamp(B.cx + rand(-.28, .28) * sw, 40, innerWidth - 40);
   const ty = B.cy;
-  const t = Math.max(.6, (ty + 30 - (-r)) / speed);
+  const startY = pt - 70 - r;                 /* HUD 바로 위에서 나타나 아래로 떨어짐 */
+  const t = Math.max(.5, (ty - startY) / speed);
   const c = {
-    kind, r, x, y: -r, seed: rand(0, 6.28),
+    kind, r, x, y: startY, seed: rand(0, 6.28),
     vx: (tx - x) / t, vy: speed,
     age: 0, dead: 0, deadT: 0, lastHit: 0, wob: rand(0, 6.28), hp: kind === 'cloud' ? CLOUD_HP : 0
   };
@@ -960,7 +970,8 @@ function spawnCharge(force, prac) {
 }
 function spawnCloud() {
   const r = clamp(B.sw * .5, 52, 112);
-  const c = {kind:'cloud', r, x: B.cx, y: -r * 1.2, vx: 0, vy: BASE_FALL * prof.spd * .42,
+  const pt = playfield()[0];
+  const c = {kind:'cloud', r, x: B.cx, y: pt + r * .55 + 6, vx: 0, vy: BASE_FALL * prof.spd * .42,
     age: 0, dead: 0, deadT: 0, lastHit: 0, seed: 0, hp: CLOUD_HP, hands: {}};
   g.charges.push(c);
   banner('⚡ 번개 구름! 양손으로 두 번 쳐내요', 2400);
