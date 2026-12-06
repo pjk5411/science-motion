@@ -1,0 +1,46 @@
+# 🔬 SCIENCE MOTION LAB — 과학 모션 실험실
+
+중학교 과학 원리를 **몸을 움직여** 확인하는 모션 게임 모음입니다.
+`sound.js` · `far.js` · `tutorial.js` · `game-common.css` 등 공통 엔진은 기존 `pjk5411/motion` 저장소의 것을 그대로 이어받았습니다.
+
+- 배포: <https://pjk5411.github.io/science-motion/>
+- 1호 실험: **⚛️ 전자의 밀당** — <https://pjk5411.github.io/science-motion/charge-smash/>
+- 수업 차시 슬라이드 임베드: `https://pjk5411.github.io/science-motion/charge-smash/?embed=1`
+
+## 폴더 구조
+
+```
+science-motion/
+├─ index.html              허브 (1안 · 다크 테크 랩) — 필터 칩 + 실험 카드 + iframe 실행
+├─ shared/                 공통 엔진 (motion 저장소에서 이어받음)
+│  ├─ game-common.css      색·버튼·패널·HUD·첫 화면 공통 스타일
+│  ├─ sound.js             효과음·배경음악·음성 안내 (GS)
+│  ├─ far.js               멀리서 보기 (게임 중 글자 크게)
+│  ├─ tutorial.js          첫 연습 안내 + 시범 애니메이션
+│  ├─ embed.js             허브 iframe 안에서 전체화면 연결
+│  └─ feedback.js          의견 보내기 링크
+└─ charge-smash/
+   └─ index.html           1호 실험 · 전자의 밀당 (중2 전기와 자기)
+```
+
+## 실험 추가하는 법
+
+1. `charge-smash/`처럼 `단원이름/index.html` 폴더를 만듭니다. (`shared/`의 스크립트·CSS를 상대경로 `../shared/...`로 불러옵니다)
+2. `index.html`의 `GAMES` 배열에 한 줄 추가합니다.
+
+```js
+{ dir: 'molecule-dance', code: 'EXP-104', grade: '중1', field: '화학', unit: '물질의 상태 변화',
+  icon: '🧊', sign: '❄', accent: '#34d399',
+  title: '분자 운동 댄스', desc: '고체·액체·기체 분자 운동 속도 맞추기',
+  tags: ['상태 변화', '분자 운동'] }
+```
+
+3. 아직 만들지 않은 실험은 `SOON` 배열에 넣으면 "COMING SOON" 카드로 보입니다.
+4. `shared/tutorial.js`의 `KEYS`에 폴더 이름을 추가하면 첫 화면에 **🎓 연습 모드로 시작** 버튼이 생깁니다.
+
+## 공통 규칙
+
+- 첫 화면: 기기 선택(폰·태블릿·노트북·TV) → 시작하기 → 카메라 준비 → 4초 카운트다운 → 실험 → 결과
+- 카메라 영상은 기기 안에서만 처리되고 저장·전송하지 않습니다.
+- 필수 관절은 **어깨·손목**(상체)만, 하체는 선택 — 교실 책상 앞에서도 인식이 끊기지 않게.
+- 판정 기준은 `charge-smash/index.html` 상단 상수에 모아 두고 주석으로 기록합니다.

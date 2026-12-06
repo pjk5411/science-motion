@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#060911">
+<title>과학 모션 실험실 · SCIENCE MOTION LAB</title>
+<style>
+/* ==========================================================================
+   SCIENCE MOTION LAB — 허브 (1안 · 다크 테크 랩)
+   - 깊은 다크 슬레이트 바탕 + 얇은 글래스 카드 + 모노스페이스 실험 코드
+   - 포인트 색: 시안(#38bdf8) · 에메랄드(#34d399) · 앰버(#fbbf24) · 퍼플(#c084fc)
+   - 카드 목록은 아래 script 의 GAMES / SOON 배열만 고치면 늘어납니다.
+   ========================================================================== */
+:root{
+  --bg0:#060911; --bg1:#0f2942;
+  --card:rgba(15,23,42,.75); --card2:rgba(15,23,42,.92);
+  --line:rgba(148,163,184,.18);
+  --txt:#e2e8f0; --dim:#94a3b8; --dim2:#64748b;
+  --cy:#38bdf8; --em:#34d399; --am:#fbbf24; --pu:#c084fc;
+  --sat:env(safe-area-inset-top); --sab:env(safe-area-inset-bottom);
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  background:
+    radial-gradient(circle at 18% -10%, #0f2942 0%, rgba(15,41,66,0) 55%),
+    radial-gradient(circle at 88% 8%, rgba(56,189,248,.10) 0%, rgba(56,189,248,0) 45%),
+    radial-gradient(circle at 50% 120%, rgba(52,211,153,.08) 0%, rgba(52,211,153,0) 50%),
+    linear-gradient(180deg,#060911 0%,#070d18 60%,#060911 100%);
+  color:var(--txt); font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;
+  user-select:none; overflow-x:hidden;
+}
+/* 배경 격자 (실험실 모눈종이) */
+body::before{
+  content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
+  background:
+    linear-gradient(rgba(56,189,248,.045) 1px,transparent 1px) 0 0/28px 28px,
+    linear-gradient(90deg,rgba(56,189,248,.045) 1px,transparent 1px) 0 0/28px 28px;
+  mask-image:radial-gradient(ellipse at 50% 0,#000 0%,rgba(0,0,0,.45) 55%,transparent 85%);
+  -webkit-mask-image:radial-gradient(ellipse at 50% 0,#000 0%,rgba(0,0,0,.45) 55%,transparent 85%);
+}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+
+/* ---------- 허브 ---------- */
+#hub{position:relative;z-index:1;min-height:100%;padding:calc(1.1rem + var(--sat)) 16px calc(4.5rem + var(--sab));overflow-y:auto}
+.wrap{max-width:760px;margin:0 auto}
+.topline{display:flex;align-items:center;justify-content:space-between;gap:10px;font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;color:var(--dim2)}
+.sys{display:flex;align-items:center;gap:6px;color:var(--em)}
+.sys i{width:6px;height:6px;border-radius:50%;background:var(--em);box-shadow:0 0 8px var(--em);animation:pulse 2.4s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35}}
+.brand{margin-top:10px;display:flex;align-items:flex-start;gap:12px}
+.brand .mark{
+  flex:0 0 auto;width:46px;height:46px;border-radius:13px;display:grid;place-items:center;font-size:22px;
+  background:linear-gradient(150deg,rgba(56,189,248,.22),rgba(52,211,153,.10));
+  border:1px solid rgba(56,189,248,.45);box-shadow:0 0 22px rgba(56,189,248,.20),inset 0 0 14px rgba(56,189,248,.12)
+}
+h1{font-size:26px;line-height:1.15;letter-spacing:-.02em;font-weight:900;color:#fff}
+h1 span{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.22em;color:var(--cy);font-weight:600;margin-top:5px}
+.sub{margin-top:9px;font-size:12.5px;line-height:1.55;color:var(--dim);word-break:keep-all}
+.sub b{color:#cfe8ff;font-weight:700}
+
+/* 실험실 상태 스트립 */
+.strip{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.stat{
+  flex:1 1 92px;min-width:92px;padding:9px 11px;border-radius:12px;background:var(--card);border:1px solid var(--line);
+  backdrop-filter:blur(8px)
+}
+.stat b{display:block;font-size:19px;font-weight:900;color:#fff;line-height:1.15;font-variant-numeric:tabular-nums}
+.stat small{display:block;margin-top:2px;font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;color:var(--dim2)}
+.stat.on b{color:var(--em)}
+
+/* 필터 칩 */
+.filters{margin-top:16px;position:sticky;top:0;z-index:5;padding:10px 0 8px;
+  background:linear-gradient(180deg,rgba(6,9,17,.96) 60%,rgba(6,9,17,0));}
+.frow{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.frow::-webkit-scrollbar{display:none}
+.frow + .frow{margin-top:6px}
+.flabel{flex:0 0 auto;font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;color:var(--dim2);align-self:center;padding-right:2px}
+.chip{
+  flex:0 0 auto;font-size:12.5px;font-weight:700;color:var(--dim);padding:6px 12px;border-radius:999px;
+  background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.10);transition:all .15s;white-space:nowrap
+}
+.chip:hover{background:rgba(255,255,255,.08);color:#cbd5e1}
+.chip[aria-pressed="true"]{background:rgba(56,189,248,.18);border-color:var(--cy);color:#e0f2fe;box-shadow:0 0 12px rgba(56,189,248,.22)}
+.chip.sub[aria-pressed="true"]{background:rgba(52,211,153,.16);border-color:var(--em);color:#d1fae5;box-shadow:0 0 12px rgba(52,211,153,.20)}
+
+/* 카드 그리드 */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(152px,1fr));gap:12px;margin-top:6px}
+.card{
+  position:relative;text-align:left;padding:13px 13px 12px;border-radius:16px;overflow:hidden;
+  background:linear-gradient(158deg,var(--card),rgba(8,14,26,.86));
+  border:1px solid rgba(148,163,184,.16);
+  box-shadow:0 10px 26px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.04);
+  transition:transform .16s,border-color .16s,box-shadow .16s;
+  display:flex;flex-direction:column;gap:8px;min-height:186px
+}
+.card::before{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:linear-gradient(90deg,transparent,var(--ac),transparent);opacity:.85}
+.card::after{ /* 오른쪽 위 장비 모서리 표시 */
+  content:"";position:absolute;right:9px;top:9px;width:9px;height:9px;border-top:1.5px solid var(--ac);border-right:1.5px solid var(--ac);opacity:.5
+}
+.card:hover{transform:translateY(-2px);border-color:rgba(56,189,248,.45);box-shadow:0 14px 32px rgba(0,0,0,.45),0 0 22px rgba(56,189,248,.12)}
+.card:active{transform:scale(.985)}
+.card .code{font-family:var(--mono);font-size:10px;letter-spacing:.09em;color:var(--ac);opacity:.95}
+.card .art{
+  height:56px;display:flex;align-items:center;gap:8px;
+}
+.card .orb{
+  width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:19px;font-weight:900;
+  color:#06101c;background:radial-gradient(circle at 34% 30%,#fff 0%,var(--ac) 48%,rgba(0,0,0,.25) 100%);
+  box-shadow:0 0 16px var(--ac),inset 0 0 8px rgba(255,255,255,.45)
+}
+.card .ttl{font-size:15.5px;font-weight:800;color:#fff;line-height:1.25;letter-spacing:-.01em;word-break:keep-all}
+.card .dsc{font-size:11.5px;line-height:1.45;color:var(--dim);word-break:keep-all;flex:1}
+.card .tags{display:flex;flex-wrap:wrap;gap:4px}
+.card .tags span{font-size:9.5px;font-family:var(--mono);letter-spacing:.03em;color:var(--dim2);border:1px solid rgba(148,163,184,.2);border-radius:5px;padding:2px 5px}
+.card .go{display:flex;align-items:center;justify-content:space-between;font-size:11.5px;font-weight:800;color:var(--ac)}
+.card .go i{font-style:normal;transition:transform .15s}
+.card:hover .go i{transform:translateX(3px)}
+.card.soon{cursor:default;opacity:.55;border-style:dashed}
+.card.soon::before{opacity:.4}
+.card.soon .orb{font-size:15px;background:radial-gradient(circle at 34% 30%,#fff 0%,var(--ac) 55%,rgba(0,0,0,.3) 100%);box-shadow:0 0 10px rgba(255,255,255,.12);opacity:.75}
+.card.soon .go{color:var(--dim2)}
+.card.soon:hover{transform:none;border-color:rgba(148,163,184,.16);box-shadow:0 10px 26px rgba(0,0,0,.34)}
+.sec{display:flex;align-items:center;gap:8px;margin:18px 2px 8px;font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--dim2)}
+.sec b{color:#cbd5e1;font-family:inherit;font-weight:700;letter-spacing:.06em;font-size:11.5px}
+.sec::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,rgba(148,163,184,.25),transparent)}
+.empty{display:none;padding:22px 14px;text-align:center;font-size:12.5px;color:var(--dim);border:1px dashed rgba(148,163,184,.25);border-radius:14px;margin-top:10px;word-break:keep-all}
+.empty.on{display:block}
+.note{margin-top:18px;padding:11px 13px;border-radius:12px;border:1px solid rgba(56,189,248,.22);background:rgba(56,189,248,.055);
+  font-size:11.5px;line-height:1.65;color:#a9e8f5;word-break:keep-all}
+.note b{color:var(--am);font-weight:800}
+.foot{margin-top:16px;display:flex;justify-content:space-between;gap:8px;font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;color:var(--dim2)}
+
+/* 오른쪽 아래 전체화면 */
+.corner{position:fixed;right:14px;bottom:calc(14px + var(--sab));display:flex;gap:8px;z-index:6}
+.nb{width:40px;height:40px;display:grid;place-items:center;border:1px solid rgba(56,189,248,.55);color:var(--cy);border-radius:11px;
+  background:rgba(15,23,42,.85);box-shadow:0 0 14px rgba(56,189,248,.25);backdrop-filter:blur(6px)}
+.nb:active{background:rgba(56,189,248,.25)}
+.nb svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* 게임 화면 */
+#stage{position:fixed;inset:0;display:none;background:#060911;z-index:20}
+#stage.on{display:block}
+#frame{position:absolute;inset:0;width:100%;height:100%;border:0;background:#060911}
+#home{position:absolute;left:12px;bottom:calc(12px + var(--sab));z-index:30;width:42px;height:42px;opacity:.92}
+#tagbar{
+  position:absolute;left:50%;top:calc(8px + var(--sat));transform:translateX(-50%);z-index:30;
+  font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:var(--dim);
+  padding:5px 10px;border-radius:999px;background:rgba(6,9,17,.72);border:1px solid rgba(148,163,184,.2);
+  pointer-events:none;opacity:.85;white-space:nowrap
+}
+#toast{position:fixed;left:50%;bottom:calc(68px + var(--sab));transform:translateX(-50%);z-index:40;max-width:88vw;
+  padding:10px 14px;font-size:13px;line-height:1.45;text-align:center;opacity:0;pointer-events:none;transition:opacity .25s;
+  background:#0b1626;border:1px solid var(--cy);border-radius:10px;word-break:keep-all}
+#toast.show{opacity:1}
+
+@media (max-width:380px){
+  h1{font-size:23px}
+  .grid{gap:10px;grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+  .card{min-height:176px;padding:11px}
+  .card .ttl{font-size:14.5px}
+}
+@media (min-width:720px){
+  .wrap{max-width:860px}
+  h1{font-size:31px}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></symbol>
+<symbol id="i-exit" viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M15 20v-5h5M9 20v-5H4"/></symbol>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7M6 10v10h12V10M10 20v-6h4v6"/></symbol>
+</defs></svg>
+
+<main id="hub">
+  <div class="wrap">
+    <div class="topline">
+      <span>SCIENCE · MOTION · LAB</span>
+      <span class="sys"><i></i>SYS ONLINE</span>
+    </div>
+
+    <div class="brand">
+      <div class="mark">🔬</div>
+      <div>
+        <h1>과학 모션 실험실<span>SCIENCE MOTION LAB</span></h1>
+      </div>
+    </div>
+    <p class="sub">몸을 움직여 과학 원리를 직접 확인하는 <b>중학교 과학 모션 실험</b>이에요.<br>카메라 앞에 서서 실험을 골라 주세요.</p>
+
+    <div class="strip">
+      <div class="stat on"><b id="stReady">1</b><small>READY</small></div>
+      <div class="stat"><b id="stSoon">3</b><small>IN QUEUE</small></div>
+      <div class="stat"><b id="stGrade">중1–3</b><small>GRADE RANGE</small></div>
+    </div>
+
+    <div class="filters">
+      <div class="frow" id="gradeRow"><span class="flabel">GRADE</span></div>
+      <div class="frow sub" id="subjRow"><span class="flabel">FIELD</span></div>
+    </div>
+
+    <div class="grid" id="grid"></div>
+    <div class="empty" id="empty">이 조건의 실험은 아직 준비 중이에요. 다른 학년·영역을 눌러 보세요.</div>
+
+    <div class="sec"><b>COMING NEXT</b></div>
+    <div class="grid" id="soonGrid"></div>
+
+    <p class="note"><b>NEW</b> 실험은 계속 늘어나요 · 오른쪽 아래 <b>전체화면</b>을 누르면 교실 TV에서도 크게 실험할 수 있어요<br>
+      카메라 영상은 <b>기기 안에서만</b> 처리되고 어디에도 저장·전송되지 않아요</p>
+    <div class="foot"><span>EXP-201 · v1.0</span><span>ⓒ SCIENCE MOTION LAB</span></div>
+  </div>
+  <div class="corner"><button class="nb" id="hFull" aria-label="전체화면"><svg><use href="#i-full"/></svg></button></div>
+</main>
+
+<div id="stage">
+  <iframe id="frame" allow="camera; microphone; fullscreen; autoplay" title="과학 모션 실험"></iframe>
+  <div id="tagbar"></div>
+  <button class="nb" id="home" aria-label="실험실로 돌아가기"><svg><use href="#i-home"/></svg></button>
+</div>
+<div id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const el = document.documentElement, frame = $('#frame'), stage = $('#stage');
+let toastT = 0;
+
+/* =======================================================================
+   게임 목록 — 여기만 고치면 허브에 카드가 늘어납니다.
+   grade: 중1/중2/중3 · field: 물리/화학/생명/지구 · unit: 단원 이름
+   ======================================================================= */
+const GAMES = [
+  { dir: 'charge-smash', code: 'EXP-201', grade: '중2', field: '물리', unit: '전기와 자기',
+    icon: '⚛️', sign: '−', accent: '#38bdf8',
+    title: '전자의 밀당', desc: '같은 극(−)은 팔로 쳐내고, 다른 극(+)은 두 손으로 받아내기',
+    tags: ['정전기', '인력·척력', '9과14-01'] }
+];
+const SOON = [
+  { code: 'EXP-104', grade: '중1', field: '화학', unit: '물질의 상태 변화',
+    icon: '🧊', sign: '❄', accent: '#34d399', title: '분자 운동 댄스', desc: '고체·액체·기체, 분자 운동 속도 맞추기' },
+  { code: 'EXP-108', grade: '중1', field: '물리', unit: '빛과 파동',
+    icon: '🔦', sign: '∠', accent: '#fbbf24', title: '인간 거울 레이저', desc: '양팔 각도로 입사각 = 반사각 맞히기' },
+  { code: 'EXP-112', grade: '중1', field: '물리', unit: '힘과 운동',
+    icon: '⚖️', sign: '0N', accent: '#c084fc', title: '알짜힘 0 로켓', desc: '힘의 평형을 맞춰 로켓을 띄우기' }
+];
+
+const GRADES = ['전체', '중1', '중2', '중3'];
+const FIELDS = ['전체', '물리', '화학', '생명', '지구'];
+/* '전체'는 학년과 영역을 함께 초기화합니다. 칩 하나씩만 켜집니다(학년 1 + 영역 1). */
+let fGrade = '전체', fField = '전체';
+
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c])); }
+function toast(t) { const x = $('#toast'); x.textContent = t; x.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => x.classList.remove('show'), 2400); }
+
+function cardHTML(g, soon) {
+  return `<${soon ? 'div' : 'button'} class="card${soon ? ' soon' : ''}" style="--ac:${g.accent}"`
+    + (soon ? '' : ` data-g="${g.dir}" aria-label="${esc(g.title)} 실험 시작"`)
+    + `>
+      <span class="code">${g.code} · ${g.grade} ${g.field}</span>
+      <span class="art"><span class="orb">${g.sign}</span></span>
+      <span class="ttl">${esc(g.title)}</span>
+      <span class="dsc">${esc(g.desc)}</span>
+      <span class="tags"><span>${esc(g.unit)}</span>${(g.tags || []).slice(0, 2).map(t => `<span>#${esc(t)}</span>`).join('')}</span>
+      <span class="go">${soon ? 'COMING SOON' : '실험 시작'}${soon ? '' : '<i>→</i>'}</span>
+    </${soon ? 'div' : 'button'}>`;
+}
+
+function paintFilters() {
+  $('#gradeRow').innerHTML = '<span class="flabel">GRADE</span>' + GRADES.map(v =>
+    `<button class="chip" data-k="grade" data-v="${v}" aria-pressed="${v === fGrade}">${v}</button>`).join('');
+  $('#subjRow').innerHTML = '<span class="flabel">FIELD</span>' + FIELDS.map(v =>
+    `<button class="chip sub" data-k="field" data-v="${v}" aria-pressed="${v === fField}">${v}</button>`).join('');
+  document.querySelectorAll('.chip').forEach(b => b.onclick = () => {
+    const k = b.dataset.k, v = b.dataset.v;
+    if (v === '전체') { fGrade = '전체'; fField = '전체'; }
+    else if (k === 'grade') fGrade = (fGrade === v) ? '전체' : v;
+    else fField = (fField === v) ? '전체' : v;
+    paintFilters(); paintGrid();
+  });
+}
+
+function match(g) { return (fGrade === '전체' || g.grade === fGrade) && (fField === '전체' || g.field === fField); }
+
+function paintGrid() {
+  const list = GAMES.filter(match);
+  $('#grid').innerHTML = list.map(g => cardHTML(g, false)).join('');
+  $('#empty').classList.toggle('on', list.length === 0);
+  document.querySelectorAll('#grid .card[data-g]').forEach(b => b.addEventListener('click', () => openGame(b.dataset.g, true)));
+  const soon = SOON.filter(match);
+  $('#soonGrid').innerHTML = soon.map(g => cardHTML(g, true)).join('');
+  $('#soonGrid').style.display = soon.length ? 'grid' : 'none';
+  document.querySelector('#soonGrid').previousElementSibling.style.display = soon.length ? 'flex' : 'none';
+  $('#stReady').textContent = GAMES.length;
+  $('#stSoon').textContent = SOON.length;
+  const gs = [...new Set([...GAMES, ...SOON].map(g => g.grade))].sort();
+  $('#stGrade').textContent = gs.length ? (gs.length > 1 ? gs[0] + '–' + gs[gs.length - 1].slice(1) : gs[0]) : '–';
+}
+
+/* ---------- 전체화면 (허브 전체를 켜면 게임도 그 안에서 유지됨) ---------- */
+const req = el.requestFullscreen || el.webkitRequestFullscreen;
+const isFS = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+function paintFS() { $('#hFull').innerHTML = '<svg><use href="#' + (isFS() ? 'i-exit' : 'i-full') + '"/></svg>'; }
+$('#hFull').addEventListener('click', () => {
+  if (!req) { toast('이 브라우저는 전체화면을 지원하지 않아요. 공유 메뉴에서 "홈 화면에 추가"로 열면 전체화면으로 실행돼요.'); return; }
+  try {
+    if (isFS()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    else { const r = req.call(el); if (r && r.catch) r.catch(() => toast('전체화면을 열지 못했어요.')); }
+  } catch (e) { toast('전체화면을 열지 못했어요.'); }
+});
+document.addEventListener('fullscreenchange', paintFS);
+document.addEventListener('webkitfullscreenchange', paintFS);
+
+/* ---------- 게임 열기 / 닫기 ---------- */
+const byDir = d => [...GAMES, ...SOON].find(g => g.dir === d);
+function openGame(d, push) {
+  const g = byDir(d); if (!g || !g.dir || !GAMES.includes(g)) return;
+  frame.src = d + '/index.html';
+  $('#tagbar').textContent = g.code + ' · ' + g.title;
+  stage.classList.add('on');
+  if (push) history.pushState({ g: d }, '', '#' + d);
+  document.body.style.overflow = 'hidden';
+}
+function closeGame(push) {
+  frame.src = 'about:blank';            /* 게임을 닫으면 카메라도 함께 꺼짐 */
+  stage.classList.remove('on');
+  if (push) history.pushState({}, '', location.pathname + location.search);
+  document.body.style.overflow = '';
+}
+$('#home').addEventListener('click', () => closeGame(true));
+window.addEventListener('popstate', () => {
+  const d = location.hash.slice(1);
+  if (byDir(d) && GAMES.includes(byDir(d))) openGame(d, false); else closeGame(false);
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && stage.classList.contains('on') && !isFS()) closeGame(true);
+});
+
+/* ---------- 탭 효과음 (가벼운 클릭음) ---------- */
+let hctx = null;
+document.addEventListener('click', e => {
+  if (!(e.target.closest && e.target.closest('button'))) return;
+  try {
+    hctx = hctx || new (window.AudioContext || window.webkitAudioContext)();
+    if (hctx.state === 'suspended') hctx.resume();
+    const t = hctx.currentTime, o = hctx.createOscillator(), gg = hctx.createGain();
+    o.type = 'triangle'; o.frequency.value = 740; o.frequency.exponentialRampToValueAtTime(980, t + .06);
+    gg.gain.setValueAtTime(.10, t); gg.gain.exponentialRampToValueAtTime(.001, t + .09);
+    o.connect(gg); gg.connect(hctx.destination); o.start(t); o.stop(t + .1);
+  } catch (err) {}
+}, true);
+
+paintFilters(); paintGrid(); paintFS();
+if (GAMES.some(g => g.dir === location.hash.slice(1))) openGame(location.hash.slice(1), false);
+</script>
+</body>
+</html>
