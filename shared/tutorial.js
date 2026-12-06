@@ -272,6 +272,29 @@
       c.check = p >= .5;
       return j;
     },
+    /* 인간 거울 레이저: 양팔을 넓게 벌려 거울면을 만듦 */
+    mirrorMake: function (t, c) {                     /* 좁게 모았다가 넓게 → 넓은 쪽이 좋은 거울 */
+      var w = .5 - .5 * Math.cos(t * 1.9), R = .5 + 1.05 * w, j = base();
+      var M = [0, -1.47], u = [1, 0];
+      j.le = [M[0] - u[0] * R * .62, M[1] + .05]; j.re = [M[0] + u[0] * R * .62, M[1] + .05];
+      j.lw = [M[0] - u[0] * R, M[1]]; j.rw = [M[0] + u[0] * R, M[1]];
+      c.mirror = { x: M[0], y: M[1], u: u, len: R, ok: R >= 1.05 };
+      c.check = R >= 1.05;
+      return j;
+    },
+    mirrorAim: function (t, c) {                      /* 팔을 기울이면 반사광이 2배로 움직여 표적에 닿음 */
+      var j = base(), M = [0, -1.47], R = 1.5, tilt = Math.sin(t * 1.02 - .9) * .24, u = [Math.cos(tilt), Math.sin(tilt)];
+      j.le = [M[0] - u[0] * R * .62, M[1] - u[1] * R * .62 + .04]; j.re = [M[0] + u[0] * R * .62, M[1] + u[1] * R * .62 + .04];
+      j.lw = [M[0] - u[0] * R, M[1] - u[1] * R]; j.rw = [M[0] + u[0] * R, M[1] + u[1] * R];
+      var S = [-3.5, -3.45], T = [2.05, -2.66], d = [M[0] - S[0], M[1] - S[1]], dl = Math.hypot(d[0], d[1]); d = [d[0] / dl, d[1] / dl];
+      var nn = [0, 0], k = 2 * (d[0] * -u[1] + d[1] * u[0]); nn = [-u[1], u[0]];
+      var r = [d[0] - k * nn[0], d[1] - k * nn[1]];
+      var ox = T[0] - M[0], oy = T[1] - M[1], ot = ox * r[0] + oy * r[1], od = ot > 0 ? Math.abs(ox * r[1] - oy * r[0]) : 99;
+      c.mirror = { x: M[0], y: M[1], u: u, len: R, ok: true };
+      c.beam = { s: S, m: M, r: r, n: nn, tgt: T, tr: .55, hit: od < .55 };
+      c.check = od < .55;
+      return j;
+    },
     lean: function (t, c) {                           /* 위에서 물건이 떨어질 때 몸을 왼쪽·오른쪽으로 기울여 피함 */
       var q = Math.sin(t * 1.3), j = base(), p2 = (t * .55) % 1;
       var mv = function (k, f) { j[k] = [j[k][0] + q * f, j[k][1]]; };
@@ -349,6 +372,40 @@
     ['ls', 'rs', 'le', 're', 'lh', 'rh', 'lk', 'rk'].forEach(function (k) { ctx.beginPath(); ctx.arc(X(j[k]), Y(j[k]), S * .08, 0, 7); ctx.fill(); });
     ['lw', 'rw'].forEach(function (k) { ctx.fillStyle = YEL; ctx.beginPath(); ctx.arc(X(j[k]), Y(j[k]), S * .13, 0, 7); ctx.fill(); });
     ['la', 'ra'].forEach(function (k) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(X(j[k]), Y(j[k]), S * .12, 0, 7); ctx.fill(); });
+    /* 인간 거울 레이저: 거울면·레이저·법선·각도 (사람 위에 그림) */
+    if (c.mirror) {
+      var mm = c.mirror, mx = cx + mm.x * S, my = cy + mm.y * S, ex = mm.len * S;
+      ctx.strokeStyle = mm.ok ? 'rgba(255,255,255,.95)' : RED; ctx.lineWidth = 5;
+      if (!mm.ok) ctx.setLineDash([9, 7]);
+      ctx.beginPath(); ctx.moveTo(mx - mm.u[0] * ex, my - mm.u[1] * ex); ctx.lineTo(mx + mm.u[0] * ex, my + mm.u[1] * ex); ctx.stroke();
+      ctx.setLineDash([]);
+      if (c.beam) {
+        var bm = c.beam;
+        /* 들어오는 빛 */
+        ctx.strokeStyle = '#ff9a4d'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(cx + bm.s[0] * S, cy + bm.s[1] * S); ctx.lineTo(mx, my); ctx.stroke();
+        /* 법선 (점선) */
+        ctx.setLineDash([6, 6]); ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(mx - bm.n[0] * 2.2 * S, my - bm.n[1] * 2.2 * S); ctx.lineTo(mx + bm.n[0] * 2.2 * S, my + bm.n[1] * 2.2 * S); ctx.stroke();
+        ctx.setLineDash([]);
+        /* 반사광 */
+        ctx.strokeStyle = '#ffe66d'; ctx.lineWidth = 5; ctx.shadowColor = '#ffe66d'; ctx.shadowBlur = 16;
+        ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(mx + bm.r[0] * 5.2 * S, my + bm.r[1] * 5.2 * S); ctx.stroke();
+        ctx.shadowBlur = 0;
+        /* 표적 센서 */
+        var tx = cx + bm.tgt[0] * S, ty = cy + bm.tgt[1] * S, tr = bm.tr * S;
+        ctx.strokeStyle = bm.hit ? '#6bf178' : '#3fd6ff'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.arc(tx, ty, tr, 0, 7); ctx.stroke();
+        ctx.beginPath(); ctx.arc(tx, ty, tr * .45, 0, 7); ctx.stroke();
+        ctx.fillStyle = bm.hit ? 'rgba(107,241,120,.35)' : 'rgba(63,214,255,.22)'; ctx.beginPath(); ctx.arc(tx, ty, tr, 0, 7); ctx.fill();
+        /* 각도 표시 */
+        var a0 = Math.atan2(-bm.s[1] + bm.m[1], -bm.s[0] + bm.m[0]);
+        ctx.strokeStyle = YEL; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(mx, my, .78 * S, a0, Math.atan2(bm.n[1], bm.n[0]), false); ctx.stroke();
+        ctx.beginPath(); ctx.arc(mx, my, .78 * S, Math.atan2(bm.r[1], bm.r[0]), Math.atan2(-bm.n[1], -bm.n[0]), true); ctx.stroke();
+      }
+      if (!mm.ok) { ctx.fillStyle = RED; ctx.font = '900 ' + Math.round(S * .42) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('더 넓게!', mx, my + 1.1 * S); }
+    }
     /* 앞쪽 곁다리 */
     if (c.web) {                                       /* 거미줄: 뻗은 손에서 위로 */
       ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 3;
@@ -546,7 +603,7 @@
   };
 
   /* 시작 화면: 연습을 이미 마쳤어도 다시 해 볼 수 있는 버튼 */
-  var KEYS = {'volleyball': 'volley', 'pose-catch': 'pose', 'mole-foot': 'mole', 'bug-catch': 'bug', 'disaster-escape': 'disaster', 'slack-time': 'slack', 'nag-smash': 'nag', 'wood-chop': 'woodchop', 'mart-sale': 'mart', 'spider-climb': 'spider', 'charge-smash': 'charge', 'state-dance': 'state'};
+  var KEYS = {'volleyball': 'volley', 'pose-catch': 'pose', 'mole-foot': 'mole', 'bug-catch': 'bug', 'disaster-escape': 'disaster', 'slack-time': 'slack', 'nag-smash': 'nag', 'wood-chop': 'woodchop', 'mart-sale': 'mart', 'spider-climb': 'spider', 'charge-smash': 'charge', 'state-dance': 'state', 'mirror-laser': 'mirror'};
   var gk = null; for (var k in KEYS) if (location.pathname.indexOf(k) >= 0) gk = KEYS[k];
   function addRedo() {
     var go = document.getElementById('goBtn');
