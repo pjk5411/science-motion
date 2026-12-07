@@ -162,7 +162,8 @@
     charge:     { bpm: 126, root: 262, sc: MIN, prog: [0, 3, 5, 4], wave: 'square',   seed: 103, perStage: true },  /* 전자의 밀당: 전기가 튀는 느낌의 단조, 단계마다 멜로디가 바뀜 */
     state:      { bpm: 118, root: 294, sc: MAJ, prog: [0, 4, 5, 3], wave: 'triangle', seed: 113, perStage: true },  /* 분자 운동 댄스: 온도가 오를수록 밝아지는 음악, 고체·액체·기체마다 멜로디가 바뀜 */
     mirror:     { bpm: 122, root: 311, sc: MAJ, prog: [0, 4, 5, 3], wave: 'triangle', seed: 127, perStage: true }, /* 인간 거울 레이저: 빛이 튕기듯 또각또각 올라가는 음악, 웨이브마다 멜로디가 바뀜 */
-    rocket:     { bpm: 118, root: 262, sc: MAJ, prog: [0, 4, 3, 5], wave: 'triangle', seed: 137, perStage: true }  /* 알짜힘 0 로켓: 힘이 맞아떨어지듯 맑게 올라가는 음악, 웨이브마다 멜로디가 바뀜 */
+    rocket:     { bpm: 118, root: 262, sc: MAJ, prog: [0, 4, 3, 5], wave: 'triangle', seed: 137, perStage: true }, /* 알짜힘 0 로켓: 힘이 맞아떨어지듯 맑게 올라가는 음악, 웨이브마다 멜로디가 바뀜 */
+    inquiry:    { bpm: 120, root: 294, sc: MAJ, prog: [0, 4, 5, 3], wave: 'triangle', seed: 149, perStage: true }  /* 탐구 대작전: 한 단계씩 나아가듯 밝게 올라가는 음악, 웨이브마다 멜로디가 바뀜 */
   };
   function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   var M = null;

@@ -9,7 +9,9 @@
 - 3호 실험: **🪞 인간 거울 레이저** — <https://pjk5411.github.io/science-motion/mirror-laser/>
 - 4호 실험: **🚀 알짜힘 0 로켓** — <https://pjk5411.github.io/science-motion/rocket-balance/>
   - 조작(2안 · 줄다리기): **화면 왼쪽 손을 어깨 위로 들수록 ← 힘, 오른쪽 손을 들수록 → 힘** (어깨너비 기준 높이로 0~30 N)
-- 수업 차시 슬라이드 임베드: `.../charge-smash/?embed=1` · `.../state-dance/?embed=1` · `.../mirror-laser/?embed=1` · `.../rocket-balance/?embed=1`
+- 5호 실험: **🔍 탐구 대작전!** — <https://pjk5411.github.io/science-motion/inquiry-quest/>
+  - 22개정 중1 1단원 대표 게임 · 1~2웨이브는 탐구 5단계 카드 잡기/함정 피하기, 3웨이브는 지속가능 실천 카드 받기·오염 카드 쳐내기
+- 수업 차시 슬라이드 임베드: `.../charge-smash/?embed=1` · `.../state-dance/?embed=1` · `.../mirror-laser/?embed=1` · `.../rocket-balance/?embed=1` · `.../inquiry-quest/?embed=1`
 
 ## 폴더 구조
 
@@ -28,10 +30,12 @@ science-motion/
 └─ state-dance/
    └─ index.html           2호 실험 · 분자 운동 댄스 (중1 물질의 상태 변화)
 └─ mirror-laser/
-   └─ index.html           3호 실험 · 인간 거울 레이저 (중1 빛과 파동)
+   └─ index.html           3호 실험 · 인간 거울 레이저 (중2 빛과 파동)
 └─ rocket-balance/
    ├─ index.html           4호 실험 · 알짜힘 0 로켓 (중1 힘과 운동)
    └─ physics.js           알짜힘·평형 판정 순수 함수 (검증 스크립트가 같이 씁니다)
+└─ inquiry-quest/
+   └─ index.html           5호 실험 · 탐구 대작전! (중1 과학과 인류의 지속가능한 삶)
 ```
 
 ## 실험 추가하는 법
@@ -52,7 +56,7 @@ science-motion/
 ## 공통 규칙
 
 - 첫 화면: 기기 선택(폰·태블릿·노트북·TV) → 시작하기 → 카메라 준비 → 4초 카운트다운 → 실험 → 결과
-- 카메라 준비 카드는 **화면 맨 위 얇은 반투명 바**로만 띄워 가운데·아래 카메라 영상이 가려지지 않습니다(1~4호 공통).
+- 카메라 준비 카드는 **화면 맨 위 얇은 반투명 바**로만 띄워 가운데·아래 카메라 영상이 가려지지 않습니다(1~5호 공통).
 - 허브에서 게임을 열면 위쪽 얇은 띠(홈 🏠 + 실험 이름)가 따로 있어, 홈 버튼이 게임 HUD·하단 멈춤 버튼과 겹치지 않습니다.
 - 카메라 영상은 기기 안에서만 처리되고 저장·전송하지 않습니다.
 - 필수 관절은 **어깨·손목**(상체)만, 하체는 선택 — 교실 책상 앞에서도 인식이 끊기지 않게.

@@ -330,6 +330,39 @@
       c.gauge = {x: 1.05, y0: LOW, y1: HIGH, k: q};
       c.check = q > .93;
       return j;
+    },
+    /* 탐구 대작전: 목표 단계 카드를 손으로 잡기 */
+    inquiryCatch: function (t, c) {
+      var p = (t * .42) % 1, j = base();
+      var reach = sm(Math.min(1, Math.max(0, (p - .08) / .2))), fall = Math.min(1, p / .55);
+      j.le = [-.5, -.98]; j.re = [.6 + .35 * reach, -1.05 - .1 * reach];
+      j.lw = [-.25, -.82]; j.rw = [.78 + .78 * reach, -.45 - .68 * reach];
+      var gone = p > .62;
+      c.iqcard = {x: 1.72, y: -2.95 + 1.78 * fall, txt: '가설 설정', col: 'good', badge: '지금 목표', a: gone ? Math.max(0, 1 - (p - .62) / .28) : 1};
+      c.ring = {x: 1.72, y: -1.18, r: .78, p: p};
+      c.check = p > .72;
+      return j;
+    },
+    /* 탐구 대작전: 함정 카드는 손을 피해서 보내기 */
+    inquiryAvoid: function (t, c) {
+      var p = (t * .4) % 1, j = base();
+      j.le = [-.9, -1.05]; j.re = [.9, -1.05];
+      j.lw = [-1.2, -.62]; j.rw = [1.2, -.62];
+      c.iqcard = {x: 2.6, y: -3.3 + 5.6 * p, txt: '감으로 찍기', col: 'bad', badge: '함정', a: 1};
+      c.check = p > .82;
+      return j;
+    },
+    /* 탐구 대작전: 오염 카드를 빠른 손 스윙으로 쳐내기 */
+    inquirySwat: function (t, c) {
+      var p = (t * .45) % 1, j = base();
+      var sw = sm(Math.min(1, Math.max(0, (p - .28) / .16))) * (1 - sm(Math.min(1, Math.max(0, (p - .6) / .2))));
+      j.re = [.72 + .4 * sw, -1.05 - .15 * sw];
+      j.rw = [2.3 - 2.5 * sw, -1.0 - .2 * sw];
+      var hit = p > .44;
+      c.iqcard = {x: 1.75, y: -1.25, txt: '일회용품', col: 'bad', badge: '오염', a: hit ? Math.max(0, 1 - (p - .44) / .3) : 1, spin: hit ? (p - .44) * 3 : 0};
+      c.spark = hit ? {x: 1.75, y: -1.25, k: Math.max(0, 1 - (p - .44) / .3)} : null;
+      c.check = p > .72;
+      return j;
     }
   };
 
@@ -521,6 +554,31 @@
         if (bb.hits != null) { ctx.fillStyle = '#ffd23f'; ctx.font = '900 ' + Math.round(S * .5) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('● '.repeat(bb.hits).trim() + ' ○'.repeat(3 - bb.hits), bbx, y0 - 6); }
       }
     }
+    if (c.iqcard) {                                   /* 탐구 카드 (시범용: 목표 / 함정 / 오염) */
+      var iq = c.iqcard, ix = cx + iq.x * S, iy = cy + iq.y * S, iw = 1.62 * S, ih = 1.12 * S;
+      var okc = iq.col !== 'bad', ic = okc ? '#6bf178' : RED;
+      ctx.save();
+      ctx.globalAlpha = iq.a == null ? 1 : iq.a;
+      ctx.translate(ix, iy);
+      if (iq.spin) ctx.rotate(iq.spin);
+      var ir = Math.min(10, iw * .12);
+      ctx.beginPath();
+      ctx.moveTo(-iw / 2 + ir, -ih / 2); ctx.arcTo(iw / 2, -ih / 2, iw / 2, ih / 2, ir);
+      ctx.arcTo(iw / 2, ih / 2, -iw / 2, ih / 2, ir); ctx.arcTo(-iw / 2, ih / 2, -iw / 2, -ih / 2, ir);
+      ctx.arcTo(-iw / 2, -ih / 2, iw / 2, -ih / 2, ir); ctx.closePath();
+      ctx.fillStyle = okc ? 'rgba(8,34,24,.92)' : 'rgba(42,8,16,.92)'; ctx.fill();
+      ctx.strokeStyle = ic; ctx.lineWidth = 4; ctx.stroke();
+      ctx.fillStyle = ic; ctx.font = '900 ' + Math.round(S * .19) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(iq.badge || (okc ? '지금 목표' : '함정'), 0, -ih * .3);
+      var txt = iq.txt, fs = S * .28;
+      ctx.font = '900 ' + Math.round(fs) + 'px sans-serif';
+      if (ctx.measureText(txt).width > iw * .88) fs = fs * iw * .88 / ctx.measureText(txt).width;
+      ctx.font = '900 ' + Math.round(fs) + 'px sans-serif';
+      ctx.fillStyle = okc ? '#e6ffe9' : '#ffd6dd';
+      ctx.fillText(txt, 0, ih * .13);
+      ctx.textBaseline = 'alphabetic';
+      ctx.restore();
+    }
     if (c.parts) {                                    /* 분자 알갱이 (시범용) */
       c.parts.forEach(function (p) {
         ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(cx + p.x * S, cy + p.y * S, p.r * S, 0, 7); ctx.fill();
@@ -701,7 +759,7 @@
   };
 
   /* 시작 화면: 연습을 이미 마쳤어도 다시 해 볼 수 있는 버튼 */
-  var KEYS = {'volleyball': 'volley', 'pose-catch': 'pose', 'mole-foot': 'mole', 'bug-catch': 'bug', 'disaster-escape': 'disaster', 'slack-time': 'slack', 'nag-smash': 'nag', 'wood-chop': 'woodchop', 'mart-sale': 'mart', 'spider-climb': 'spider', 'charge-smash': 'charge', 'state-dance': 'state', 'mirror-laser': 'mirror', 'rocket-balance': 'rocket'};
+  var KEYS = {'volleyball': 'volley', 'pose-catch': 'pose', 'mole-foot': 'mole', 'bug-catch': 'bug', 'disaster-escape': 'disaster', 'slack-time': 'slack', 'nag-smash': 'nag', 'wood-chop': 'woodchop', 'mart-sale': 'mart', 'spider-climb': 'spider', 'charge-smash': 'charge', 'state-dance': 'state', 'mirror-laser': 'mirror', 'rocket-balance': 'rocket', 'inquiry-quest': 'inquiry'};
   var gk = null; for (var k in KEYS) if (location.pathname.indexOf(k) >= 0) gk = KEYS[k];
   function addRedo() {
     var go = document.getElementById('goBtn');

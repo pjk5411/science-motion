@@ -217,7 +217,7 @@ h1 span{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.22e
 
     <p class="note"><b>NEW</b> 실험은 계속 늘어나요 · 오른쪽 아래 <b>전체화면</b>을 누르면 교실 TV에서도 크게 실험할 수 있어요<br>
       카메라 영상은 <b>기기 안에서만</b> 처리되고 어디에도 저장·전송되지 않아요</p>
-    <div class="foot"><span>EXP-104 · EXP-108 · EXP-112 · EXP-201 · v1.3</span><span>ⓒ SCIENCE MOTION LAB</span></div>
+    <div class="foot"><span>EXP-101 · EXP-104 · EXP-108 · EXP-112 · EXP-201 · v1.4</span><span>ⓒ SCIENCE MOTION LAB</span></div>
   </div>
   <div class="corner"><button class="nb" id="hFull" aria-label="전체화면"><svg><use href="#i-full"/></svg></button></div>
 </main>
@@ -241,24 +241,46 @@ let toastT = 0;
    grade: 중1/중2/중3 · field: 물리/화학/생명/지구 · unit: 단원 이름
    ======================================================================= */
 const GAMES = [
-  { dir: 'state-dance', code: 'EXP-104', grade: '중1', field: '화학', unit: '물질의 상태 변화',
+  { dir: 'inquiry-quest', code: 'EXP-101', grade: '중1', field: '지구', unit: '1단원 과학과 인류의 지속가능한 삶',
+    icon: '🔍', sign: '탐구', accent: '#6bf178',
+    title: '탐구 대작전!', desc: '목표 단계 카드는 손으로 잡고, 함정 카드는 피하고, 오염 카드는 쳐내 지구를 지켜요!',
+    tags: ['탐구 절차', '지속가능한 삶', '9과01-01'] },
+  { dir: 'state-dance', code: 'EXP-104', grade: '중1', field: '화학', unit: '4단원 물질의 상태 변화',
     icon: '🧊', sign: '❄', accent: '#34d399',
     title: '분자 운동 댄스', desc: '온도 변화에 맞춰 고체·액체·기체 분자 운동 속도를 몸으로 표현하세요!',
     tags: ['상태 변화', '분자 운동'] },
-  { dir: 'mirror-laser', code: 'EXP-108', grade: '중1', field: '물리', unit: '빛과 파동',
+  { dir: 'rocket-balance', code: 'EXP-112', grade: '중1', field: '물리', unit: '5단원 힘과 운동',
+    icon: '🚀', sign: '0N', accent: '#c084fc',
+    title: '알짜힘 0 로켓', desc: '양팔로 힘을 맞춰 알짜힘 0 N(힘의 평형)을 만들고 로켓을 띄우세요!',
+    tags: ['힘의 평형', '알짜힘'] },
+  { dir: 'mirror-laser', code: 'EXP-108', grade: '중2', field: '물리', unit: '빛과 파동',
     icon: '🪞', sign: '∠', accent: '#fbbf24',
     title: '인간 거울 레이저', desc: '양팔로 거울 각도를 조절해 입사각 = 반사각으로 레이저를 표적에 반사시키세요!',
     tags: ['빛의 반사', '입사각·반사각'] },
   { dir: 'charge-smash', code: 'EXP-201', grade: '중2', field: '물리', unit: '전기와 자기',
     icon: '⚛️', sign: '−', accent: '#38bdf8',
     title: '전자의 밀당', desc: '같은 극(−)은 팔로 쳐내고, 다른 극(+)은 두 손으로 받아내기',
-    tags: ['정전기', '인력·척력', '9과14-01'] },
-  { dir: 'rocket-balance', code: 'EXP-112', grade: '중1', field: '물리', unit: '힘과 운동',
-    icon: '🚀', sign: '0N', accent: '#c084fc',
-    title: '알짜힘 0 로켓', desc: '양팔로 힘을 맞춰 알짜힘 0 N(힘의 평형)을 만들고 로켓을 띄우세요!',
-    tags: ['힘의 평형', '알짜힘'] }
+    tags: ['정전기', '인력·척력', '9과14-01'] }
 ];
-const SOON = [];
+/* 22개정 중1 로드맵: 1~7단원 중 아직 게임이 없는 대단원 자리 (눌러도 열리지 않는 안내 카드) */
+const SOON = [
+  { dir: '', code: 'EXP-102', grade: '중1', field: '생명', unit: '2단원 생물의 구성과 다양성',
+    icon: '🧬', sign: '세포', accent: '#4ade80',
+    title: '생물의 구성과 다양성', desc: '현미경 속 세포와 생물 분류를 몸으로 찾아보는 실험이에요.',
+    tags: ['세포', '생물 분류'] },
+  { dir: '', code: 'EXP-103', grade: '중1', field: '물리', unit: '3단원 열',
+    icon: '🔥', sign: '℃', accent: '#fb7185',
+    title: '열의 이동', desc: '전도·대류·복사를 손동작으로 겨루는 열 실험이에요.',
+    tags: ['열의 이동', '열평형'] },
+  { dir: '', code: 'EXP-106', grade: '중1', field: '화학', unit: '6단원 기체의 성질',
+    icon: '🎈', sign: 'PV', accent: '#38bdf8',
+    title: '기체의 성질', desc: '압력과 부피, 온도에 따라 변하는 기체를 몸으로 다뤄요.',
+    tags: ['기체 압력', '부피 변화'] },
+  { dir: '', code: 'EXP-107', grade: '중1', field: '지구', unit: '7단원 태양계',
+    icon: '🪐', sign: '☉', accent: '#a78bfa',
+    title: '태양계', desc: '행성의 크기와 공전 속도를 몸으로 맞춰 태양계를 완성해요.',
+    tags: ['태양계', '행성 운동'] }
+];
 
 const GRADES = ['전체', '중1', '중2', '중3'];
 const FIELDS = ['전체', '물리', '화학', '생명', '지구'];
