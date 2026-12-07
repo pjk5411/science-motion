@@ -15,7 +15,7 @@
 <style>
 /* ==========================================================================
    세포·5계 분류 대작전 (EXP-102) — 중1 과학 · 2단원 생물의 구성과 다양성
-   1~2웨이브 [9과02-01] 세포 소기관 분류 · 3웨이브 [9과02-04] 5계 생물 분류
+   1웨이브(18초) [9과02-01] 세포 소기관 분류 · 2웨이브(21초)·3웨이브(21초) [9과02-04] 5계 분류
    조작: 상체를 좌우로 살짝 기울이면 어깨 너비에 대한 '기울기'로 화면 아래
          채집 바구니가 왼쪽/오른쪽 구역으로 옮겨 갑니다.
    ========================================================================== */
@@ -234,7 +234,7 @@ body.embed .hud-box{min-width:4.1rem}
     <div class="trow" id="trow">
       <b id="hCombo">×0</b>
       <div class="tbar"><i id="tFill"></i></div>
-      <b id="tSec">40</b>
+      <b id="tSec">60</b>
     </div>
     <div id="banner" class="glass"></div>
   </div>
@@ -315,7 +315,7 @@ const PROFILES = {
    - 기울기: 어깨너비를 1로 본 상체의 좌우 쏠림(어깨 가운데 - 골반 가운데 + 몸 전체 이동)
    - LEAN_SWITCH 를 넘으면 그쪽 구역으로 바뀜 → 살짝 기울여도(어깨너비의 ~8%) 바뀜
    ===================================================================== */
-const GAME_S = 40;             /* 한 판 40초 */
+const GAME_S = 60;             /* 한 판 60초 */
 const LIVES = 3;               /* 하트 3개 */
 const INV_MS = 900;            /* 잘못 받은 뒤 무적(연속 손실 방지) */
 const HEART_GAP_MS = 450;      /* 하트가 한 번에 여러 개 빠지지 않게 */
@@ -326,26 +326,49 @@ const LEAN_FULL = .22;         /* 기울기 막대가 끝까지 차는 값 */
 const LEAN_DWELL = 110;        /* 구역이 너무 자주 깜박이지 않게(ms) */
 const CENTER_BAND = .05;       /* 이 안에 있으면 '가운데'로 보고 기준점을 아주 조금 보정 */
 
-const WAVES = [
+const WAVES = [                                  /* 18초 + 21초 + 21초 = 60초 */
   {at:0,  rate:.50, fall:3.0, name:'WAVE 1 · 세포 소기관 분류'},
-  {at:13, rate:.62, fall:2.5, name:'WAVE 2 · 빨라졌어요!'},
-  {at:26, rate:.72, fall:2.2, name:'WAVE 3 · 5계 분류!'}
+  {at:18, rate:.62, fall:2.5, name:'WAVE 2 · 5계 분류!'},
+  {at:39, rate:.80, fall:2.0, name:'WAVE 3 · 5계 분류 심화!'}
 ];
 
-/* 1~2웨이브: 세포 소기관 ([9과02-01]) */
+/* 1웨이브: 세포 소기관 ([9과02-01]) */
 const COMMON = {side:-1, title:'동물·식물 공통', short:'공통', items:['핵', '세포막', '마이토콘드리아'], color:'#38bdf8'};
 const PLANT  = {side: 1, title:'식물 세포만',   short:'식물만', items:['엽록체', '세포벽'],          color:'#34d399'};
 
-/* 3웨이브: 5계 ([9과02-04]) — 왼쪽/오른쪽 라벨을 4.7초마다 바꿔 5계를 모두 만납니다 */
-const KPAIRS = [
-  [{side:-1, title:'원핵생물계', sub:'핵이 없어요',     items:['대장균', '젖산균', '결핵균'], color:'#a78bfa'},
-   {side: 1, title:'원생생물계', sub:'핵이 있는 단세포', items:['아메바', '미역', '짚신벌레'], color:'#34d399'}],
-  [{side:-1, title:'균계',     sub:'광합성 못 해요',  items:['버섯', '효모', '곰팡이'],     color:'#fbbf24'},
-   {side: 1, title:'식물계',   sub:'광합성해요',      items:['솔이끼', '고사리', '소나무'], color:'#4ade80'}],
-  [{side:-1, title:'동물계',   sub:'움직이며 먹이를 먹어요', items:['사람', '개', '붕어'],   color:'#f472b6'},
-   {side: 1, title:'식물계',   sub:'광합성해요',      items:['솔이끼', '고사리', '소나무'], color:'#4ade80'}]
-];
-const PAIR_SEC = 4.7;
+/* 2·3웨이브: 5계 ([9과02-04])
+   쌍을 바꿔 가며 다섯 계를 고르게 만납니다.
+   - 2웨이브: 5쌍 × 4.2초 = 21초, 다섯 계가 두 번씩 고르게
+   - 3웨이브: 헷갈리는 예시만 모은 5쌍 × 3.6초 = 18초(+다음 쌍 3초), 조금 더 빠르게 */
+const K5 = {
+  prok:  {title:'원핵생물계', sub:'핵이 없어요',           color:'#a78bfa'},
+  prot:  {title:'원생생물계', sub:'핵이 있는 단세포',      color:'#34d399'},
+  fungi: {title:'균계',       sub:'광합성 못 해요',        color:'#fbbf24'},
+  plant: {title:'식물계',     sub:'광합성해요',            color:'#4ade80'},
+  animal:{title:'동물계',     sub:'움직이며 먹이를 먹어요', color:'#f472b6'}
+};
+const K_ITEMS = {   /* 2웨이브 — 그 계의 대표 생물 */
+  prok:['대장균', '젖산균', '결핵균'], prot:['아메바', '짚신벌레', '미역'], fungi:['버섯', '효모', '곰팡이'],
+  plant:['솔이끼', '고사리', '소나무'], animal:['사람', '개', '붕어']
+};
+const K_TRICKY = {  /* 3웨이브 — 헷갈리는 핵심 예시만 */
+  prok:['대장균', '젖산균'], prot:['미역', '아메바'], fungi:['버섯', '효모'],
+  plant:['솔이끼', '고사리'], animal:['사람', '붕어']
+};
+function kpair(key, items, side) {
+  const k = K5[key];
+  return {side, key, title:k.title, sub:k.sub, color:k.color, items:items.slice()};
+}
+function ktable(order, items) {
+  return order.map(([a, b]) => [kpair(a, items[a], -1), kpair(b, items[b], 1)]);
+}
+const KPAIRS = ktable(                    /* 다섯 계가 정확히 두 번씩 */
+  [['prok', 'prot'], ['fungi', 'plant'], ['animal', 'prok'], ['prot', 'fungi'], ['plant', 'animal']], K_ITEMS);
+const KPAIRS3 = ktable(
+  [['prot', 'fungi'], ['plant', 'prok'], ['animal', 'prot'], ['fungi', 'plant'], ['prok', 'animal']], K_TRICKY);
+const PAIR_SEC = {1:4.2, 2:3.6};          /* 웨이브별 쌍 유지 시간(초) */
+function pairList(w) { return w >= 2 ? KPAIRS3 : KPAIRS; }
+function pairSec(w) { return PAIR_SEC[w] || 4.2; }
 
 /* 틀렸을 때 한 줄 설명 */
 const HINT = {
@@ -399,7 +422,11 @@ function newGame() {
           cards:[], fx:[], pops:[], shake:0, inv:0, zone:-1, zoneAt:0, basketX:innerWidth * .25, pairIdx:0,
           ok:0, bad:0, badHints:[], log:[], prac:null, prev:'play'};
 }
-function groups() { return g.wave < 2 ? [COMMON, PLANT] : KPAIRS[g.pairIdx % KPAIRS.length]; }
+function groups() {
+  if (g.wave < 1) return [COMMON, PLANT];
+  const ps = pairList(g.wave);
+  return ps[g.pairIdx % ps.length];
+}
 function groupOf(side) { const gs = groups(); return side < 0 ? gs[0] : gs[1]; }
 
 /* ---------- 기기 / 화면 ---------- */
@@ -989,9 +1016,9 @@ function paintHUD() {
   $('#hWave').textContent = Math.min(g.wave + 1, WAVES.length) + '/' + WAVES.length;
   $('#tFill').style.width = clamp(g.time / GAME_S * 100, 0, 100) + '%';
   $('#tSec').textContent = Math.ceil(g.time);
-  $('#misTitle').textContent = g.wave < 2 ? '세포 소기관 분류' : '5계 생물 분류';
-  if (g.wave >= 2) {
-    const p = KPAIRS[g.pairIdx % KPAIRS.length];
+  $('#misTitle').textContent = g.wave < 1 ? '세포 소기관 분류' : (g.wave >= 2 ? '5계 분류 · 심화' : '5계 생물 분류');
+  if (g.wave >= 1) {
+    const p = groups();
     $('#misSub').textContent = `왼쪽 ${p[0].title} · 오른쪽 ${p[1].title}`;
   } else {
     $('#misSub').textContent = '몸을 좌우로 기울여 바구니를 옮겨요';
@@ -1012,7 +1039,7 @@ function startGame() {
     steps: [
       {demo: 'cellLean', name: '몸을 기울여 바구니 옮기기', text: '몸을 왼쪽으로 살짝 기울이면 왼쪽 바구니로, 오른쪽으로 기울이면 오른쪽 바구니로 움직여요'},
       {demo: 'cellOrganelle', name: '세포 소기관 분류', text: '핵·세포막·마이토콘드리아는 동물·식물 공통, 엽록체·세포벽은 식물 세포에만 있어요'},
-      {demo: 'cellKingdom', name: '5계 분류', text: '마지막 웨이브는 5계! 대장균은 원핵생물계, 아메바는 원생생물계처럼 알맞은 계로 받아요'}
+      {demo: 'cellKingdom', name: '5계 분류', text: '2·3웨이브는 5계! 대장균은 원핵생물계, 미역은 원생생물계처럼 알맞은 계로 받아요'}
     ],
     onGo: startPractice,
     onSkip: () => { Tutorial.done(TUTO); startRealGame(); }
@@ -1089,14 +1116,16 @@ function setWave(i, silent) {
   if (i === g.wave && !silent) { playMusic(i); paintHUD(); return; }
   const prev = g.wave;
   g.wave = i;
-  if (i === 2 && prev < 2) {
+  if (i === 1 && prev < 1) {
     g.pairIdx = 0; clearCards();
-    banner('WAVE 3 · 5계 분류!', 2400);
-    GS.say('마지막! 이제는 생물을 5계로 나눠요', {gap: 4000});
+    banner('WAVE 2 · 5계 분류!', 2400);
+    GS.say('이제는 생물을 5계로 나눠요! 왼쪽과 오른쪽 계를 잘 보세요', {gap: 4000});
     announcePair(true);
-  } else if (i === 1 && prev < 1) {
-    banner('WAVE 2 · 빨라졌어요!', 2200);
-    GS.say('빨라졌어요! 몸을 기울여 계속 받아요', {gap: 3500});
+  } else if (i === 2 && prev < 2) {
+    g.pairIdx = 0; clearCards();
+    banner('WAVE 3 · 5계 심화!', 2400);
+    GS.say('마지막! 헷갈리는 생물이 나와요. 조금 빨라져요', {gap: 4000});
+    announcePair(true);
   } else if (!silent) {
     banner(WAVES[i] ? WAVES[i].name : '', 2200);
   }
@@ -1104,9 +1133,10 @@ function setWave(i, silent) {
   playMusic(i);
   paintHUD();
 }
-function announcePair(first) {
-  const p = KPAIRS[g.pairIdx % KPAIRS.length];
+function announcePair(first, quiet) {
+  const p = groups();
   banner(`왼쪽 ${p[0].title} · 오른쪽 ${p[1].title}`, 2200);
+  if (quiet) return;                       /* 쌍이 빨리 바뀔 때는 화면 안내만 */
   if (!first) GS.say(`이번엔 왼쪽 ${p[0].title}, 오른쪽 ${p[1].title}`, {gap: 3000});
   else GS.say(`왼쪽 ${p[0].title}, 오른쪽 ${p[1].title}`, {gap: 4000});
 }
@@ -1145,11 +1175,16 @@ function spawnCard(forced) {
   if (forced) { side = forced.side; label = forced.label; color = forced.color; tag = forced.tag || '세포 소기관'; }
   else {
     const gs = groups();
-    const grp = Math.random() < .5 ? gs[0] : gs[1];
+    /* 두 구역에 카드가 고르게 떨어지도록, 지금 적게 남은 쪽에서 내보냄 */
+    let l = 0, r = 0;
+    for (const c of g.cards) if (!c.dead) { if (c.side < 0) l++; else r++; }
+    const left = l === r ? Math.random() < .5 : l < r;
+    const grp = left ? gs[0] : gs[1];
     side = grp.side; color = grp.color;
     label = pick(grp.items);
-    tag = g.wave < 2 ? '세포 소기관' : '생물 카드';
+    tag = g.wave < 1 ? '세포 소기관' : '생물 카드';
   }
+  if (TEST) (g.spawnLog = g.spawnLog || []).push({w:g.wave, pair:g.pairIdx, side, label});
   const r = zoneRects(LO)[side < 0 ? 0 : 1];
   const cw = clamp(r.w * .58, 108, 240), ch = cw * .55;
   const x = zoneCenter(side, LO) + rand(-Math.max(4, r.w * .5 - cw * .5 - 10), Math.max(4, r.w * .5 - cw * .5 - 10));
@@ -1242,9 +1277,14 @@ function gameTick(dt) {
     g.time = Math.max(0, GAME_S - g.elapsed);
     const wi = WAVES.reduce((acc, w, i) => g.elapsed >= w.at ? i : acc, 0);
     if (wi !== g.wave) setWave(wi);
-    if (wi === 2) {
-      const idx = Math.floor((g.elapsed - WAVES[2].at) / PAIR_SEC);
-      if (idx !== g.pairIdx) { g.pairIdx = idx; clearCards(); announcePair(false); paintHUD(); }
+    if (wi >= 1) {
+      const idx = Math.floor((g.elapsed - WAVES[wi].at) / pairSec(wi));
+      if (idx !== g.pairIdx) {
+        g.pairIdx = idx; clearCards();
+        announcePair(false, wi >= 2 && idx % 2 === 1);   /* 3웨이브는 한 쌍 건너뛰고 읽어 줌 */
+        spawnCard();                                    /* 바뀐 계로 바로 한 장 */
+        paintHUD();
+      }
     }
     const cfg = WAVES[g.wave] || WAVES[0];
     g.acc += dt * cfg.rate;
@@ -1296,10 +1336,10 @@ function quitGame() {
 }
 
 /* ---------- 결과 ---------- */
-function gradeFor(score) {
-  if (score >= 3200) return '🧬 분류 박사';
-  if (score >= 2200) return '세포 탐험가';
-  if (score >= 1100) return '생명 관찰자';
+function gradeFor(score) {          /* 40초(3200/2200/1100) 기준을 60초에 맞춰 1.5배 */
+  if (score >= 4800) return '🧬 분류 박사';
+  if (score >= 3300) return '세포 탐험가';
+  if (score >= 1650) return '생명 관찰자';
   return '새싹 관찰자';
 }
 function finishGame(win) {
@@ -1377,7 +1417,13 @@ if (TEST) {
     state: () => g.state,
     cards: () => g.cards.filter(c => !c.dead).map(c => ({side:c.side, y:Math.round(c.y), label:c.label})),
     log: () => g.log,
-    mouthY: () => LO.mouthY
+    mouthY: () => LO.mouthY,
+    wave: () => g.wave,
+    pair: () => g.pairIdx,
+    time: () => Math.round(g.time * 10) / 10,
+    sides: () => groups().map(q => q.title),
+    spawns: () => g.spawnLog || [],
+    okBad: () => [g.ok, g.bad]
   };
 }
 </script>
