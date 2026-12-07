@@ -363,6 +363,54 @@
       c.spark = hit ? {x: 1.75, y: -1.25, k: Math.max(0, 1 - (p - .44) / .3)} : null;
       c.check = p > .72;
       return j;
+    },
+    /* 세포·5계 분류 대작전: 상체를 왼쪽·오른쪽으로 기울여 채집 바구니를 옮김 */
+    cellLean: function (t, c) {
+      var q = Math.sin(t * 1.35), j = base(), a = Math.abs(q), dx = q * .7;
+      j.head = [j.head[0] + dx * 1.15, j.head[1] + .14 * a];
+      j.ls = [j.ls[0] + dx * .95, j.ls[1] + .05 * q];
+      j.rs = [j.rs[0] + dx * .95, j.rs[1] - .05 * q];
+      j.le = [j.le[0] + dx * .78, j.le[1] + .1 * a]; j.re = [j.re[0] + dx * .78, j.re[1] + .1 * a];
+      j.lw = [j.lw[0] + dx * .55, j.lw[1] + .1 * a]; j.rw = [j.rw[0] + dx * .55, j.rw[1] + .1 * a];
+      shift(j, 0, -.45);
+      c.cell = {active: q > .12 ? 1 : q < -.12 ? -1 : 0,
+                bins: [{lbl: '왼쪽 구역'}, {lbl: '오른쪽 구역'}], cards: []};
+      c.check = a > .82;
+      return j;
+    },
+    /* 세포 소기관 카드를 알맞은 구역(공통 / 식물만)으로 */
+    cellOrganelle: function (t, c) {
+      var p = (t * .3) % 1, first = Math.floor(t * .3) % 2 === 0;
+      var it = first ? {txt: '엽록체', side: 1, col: '#34d399'} : {txt: '핵', side: -1, col: '#38bdf8'};
+      var j = base(), dx = it.side * .55, fall = Math.min(1, p / .62), gone = p > .68;
+      j.head = [j.head[0] + dx * 1.1, j.head[1]];
+      j.ls = [j.ls[0] + dx * .95, j.ls[1]]; j.rs = [j.rs[0] + dx * .95, j.rs[1]];
+      j.le = [j.le[0] + dx * .78, j.le[1]]; j.re = [j.re[0] + dx * .78, j.re[1]];
+      j.lw = [j.lw[0] + dx * .55, j.lw[1]]; j.rw = [j.rw[0] + dx * .55, j.rw[1]];
+      shift(j, 0, -.45);
+      c.cell = {active: it.side,
+                bins: [{lbl: '동·식물 공통'}, {lbl: '식물 세포만'}],
+                cards: [{txt: it.txt, col: it.col, x: .5 + it.side * .245, y: .17 + .62 * fall,
+                         a: gone ? Math.max(0, 1 - (p - .68) / .22) : 1}]};
+      c.check = p > .72;
+      return j;
+    },
+    /* 5계 카드를 알맞은 계로 (원핵 / 원생) */
+    cellKingdom: function (t, c) {
+      var p = (t * .3) % 1, first = Math.floor(t * .3) % 2 === 0;
+      var it = first ? {txt: '대장균', side: -1, col: '#a78bfa'} : {txt: '아메바', side: 1, col: '#34d399'};
+      var j = base(), dx = it.side * .55, fall = Math.min(1, p / .62), gone = p > .68;
+      j.head = [j.head[0] + dx * 1.1, j.head[1]];
+      j.ls = [j.ls[0] + dx * .95, j.ls[1]]; j.rs = [j.rs[0] + dx * .95, j.rs[1]];
+      j.le = [j.le[0] + dx * .78, j.le[1]]; j.re = [j.re[0] + dx * .78, j.re[1]];
+      j.lw = [j.lw[0] + dx * .55, j.lw[1]]; j.rw = [j.rw[0] + dx * .55, j.rw[1]];
+      shift(j, 0, -.45);
+      c.cell = {active: it.side,
+                bins: [{lbl: '원핵생물계'}, {lbl: '원생생물계'}],
+                cards: [{txt: it.txt, col: it.col, x: .5 + it.side * .245, y: .17 + .62 * fall,
+                         a: gone ? Math.max(0, 1 - (p - .68) / .22) : 1}]};
+      c.check = p > .72;
+      return j;
     }
   };
 
@@ -663,6 +711,44 @@
       if (c.watch.front) { ctx.fillStyle = '#222'; ctx.beginPath(); ctx.arc(wx - .14 * S, wy - .03 * S, .05 * S, 0, 7); ctx.arc(wx + .14 * S, wy - .03 * S, .05 * S, 0, 7); ctx.fill(); }
     }
     if (c.flash && Math.floor(t * 7) % 2 === 0) { ctx.strokeStyle = RED; ctx.lineWidth = 8; ctx.strokeRect(4, 4, W - 8, H - 8); }
+    if (c.cell) {                                    /* 세포·5계 분류 대작전 (시범용): 채집 바구니 2개 + 떨어지는 카드 */
+      var cl = c.cell, by = H * .84, bh = H * .14, bw = W * .44;
+      [0, 1].forEach(function (i) {
+        var side = i === 0 ? -1 : 1, bx = side < 0 ? W * .03 : W * .53, act = cl.active === side;
+        ctx.beginPath();
+        ctx.moveTo(bx + 8, by); ctx.arcTo(bx + bw, by, bx + bw, by + bh, 8);
+        ctx.arcTo(bx + bw, by + bh, bx, by + bh, 8); ctx.arcTo(bx, by + bh, bx, by, 8);
+        ctx.arcTo(bx, by, bx + bw, by, 8); ctx.closePath();
+        ctx.fillStyle = act ? 'rgba(20,44,70,.94)' : 'rgba(10,18,30,.78)'; ctx.fill();
+        ctx.strokeStyle = act ? (side < 0 ? CY : '#34d399') : 'rgba(148,163,184,.5)';
+        ctx.lineWidth = act ? 5 : 3; ctx.stroke();
+        ctx.fillStyle = act ? '#fff' : '#9fb3c8';
+        ctx.font = '900 ' + Math.round(S * .19) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(cl.bins[i].lbl, bx + bw / 2, by + bh * .36);
+        if (act) {
+          ctx.fillStyle = side < 0 ? CY : '#34d399'; ctx.font = '900 ' + Math.round(S * .17) + 'px sans-serif';
+          ctx.fillText(side < 0 ? '◀ 선택' : '선택 ▶', bx + bw / 2, by + bh * .72);
+        }
+      });
+      ctx.textBaseline = 'alphabetic';
+      (cl.cards || []).forEach(function (cd) {
+        var cw = W * .23, ch2 = H * .16, cx2 = cd.x * W, cy2 = cd.y * H, rr3 = Math.min(9, cw * .1);
+        ctx.save(); ctx.globalAlpha = cd.a == null ? 1 : cd.a;
+        ctx.beginPath();
+        ctx.moveTo(cx2 - cw / 2 + rr3, cy2 - ch2 / 2);
+        ctx.arcTo(cx2 + cw / 2, cy2 - ch2 / 2, cx2 + cw / 2, cy2 + ch2 / 2, rr3);
+        ctx.arcTo(cx2 + cw / 2, cy2 + ch2 / 2, cx2 - cw / 2, cy2 + ch2 / 2, rr3);
+        ctx.arcTo(cx2 - cw / 2, cy2 + ch2 / 2, cx2 - cw / 2, cy2 - ch2 / 2, rr3);
+        ctx.arcTo(cx2 - cw / 2, cy2 - ch2 / 2, cx2 + cw / 2, cy2 - ch2 / 2, rr3);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(9,18,32,.96)'; ctx.fill();
+        ctx.strokeStyle = cd.col; ctx.lineWidth = 4; ctx.stroke();
+        ctx.fillStyle = '#fff'; ctx.font = '900 ' + Math.round(Math.min(S * .22, cw * .24)) + 'px sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(cd.txt, cx2, cy2);
+        ctx.restore();
+        ctx.textBaseline = 'alphabetic';
+      });
+    }
     if (c.check) { ctx.fillStyle = '#6bf178'; ctx.font = '900 ' + Math.round(S * 1.0) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('✔', cx + 2.4 * S, cy - 1.4 * S); }
   }
 
@@ -759,7 +845,7 @@
   };
 
   /* 시작 화면: 연습을 이미 마쳤어도 다시 해 볼 수 있는 버튼 */
-  var KEYS = {'volleyball': 'volley', 'pose-catch': 'pose', 'mole-foot': 'mole', 'bug-catch': 'bug', 'disaster-escape': 'disaster', 'slack-time': 'slack', 'nag-smash': 'nag', 'wood-chop': 'woodchop', 'mart-sale': 'mart', 'spider-climb': 'spider', 'charge-smash': 'charge', 'state-dance': 'state', 'mirror-laser': 'mirror', 'rocket-balance': 'rocket', 'inquiry-quest': 'inquiry'};
+  var KEYS = {'volleyball': 'volley', 'pose-catch': 'pose', 'mole-foot': 'mole', 'bug-catch': 'bug', 'disaster-escape': 'disaster', 'slack-time': 'slack', 'nag-smash': 'nag', 'wood-chop': 'woodchop', 'mart-sale': 'mart', 'spider-climb': 'spider', 'charge-smash': 'charge', 'state-dance': 'state', 'mirror-laser': 'mirror', 'rocket-balance': 'rocket', 'inquiry-quest': 'inquiry', 'cell-sort': 'cell'};
   var gk = null; for (var k in KEYS) if (location.pathname.indexOf(k) >= 0) gk = KEYS[k];
   function addRedo() {
     var go = document.getElementById('goBtn');
