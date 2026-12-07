@@ -20,6 +20,7 @@
   --txt:#e2e8f0; --dim:#94a3b8; --dim2:#64748b;
   --cy:#38bdf8; --em:#34d399; --am:#fbbf24; --pu:#c084fc;
   --sat:env(safe-area-inset-top); --sab:env(safe-area-inset-bottom);
+  --chromeh:2.5rem;          /* 게임 위쪽 도구 바 높이 (핸즈프리일 때 조금 커짐) */
   --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -132,6 +133,32 @@ h1 span{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.22e
 .note{margin-top:18px;padding:11px 13px;border-radius:12px;border:1px solid rgba(56,189,248,.22);background:rgba(56,189,248,.055);
   font-size:11.5px;line-height:1.65;color:#a9e8f5;word-break:keep-all}
 .note b{color:var(--am);font-weight:800}
+
+/* ---------- 핸즈프리 (허브가 카메라를 계속 들고 있음) ---------- */
+.hf{display:flex;align-items:center;gap:11px;width:100%;margin-top:14px;padding:11px 13px;border-radius:14px;text-align:left;
+  background:linear-gradient(150deg,rgba(56,189,248,.14),rgba(52,211,153,.06));border:1px solid rgba(56,189,248,.45);
+  box-shadow:0 0 18px rgba(56,189,248,.12);transition:all .18s}
+.hf:active{transform:scale(.99)}
+.hf .ic{flex:0 0 auto;width:38px;height:38px;border-radius:11px;display:grid;place-items:center;font-size:20px;
+  background:rgba(56,189,248,.16);border:1px solid rgba(56,189,248,.4)}
+.hf .tx{min-width:0}
+.hf .tx b{display:block;font-size:14.5px;font-weight:900;color:#e0f2fe;line-height:1.25}
+.hf .tx small{display:block;margin-top:2px;font-size:11px;line-height:1.4;color:var(--dim);word-break:keep-all}
+.hf[aria-pressed="true"]{border-color:var(--em);background:linear-gradient(150deg,rgba(52,211,153,.20),rgba(56,189,248,.07));
+  box-shadow:0 0 22px rgba(52,211,153,.22)}
+.hf[aria-pressed="true"] .ic{background:rgba(52,211,153,.20);border-color:rgba(52,211,153,.55)}
+.hf[aria-pressed="true"] .tx b{color:#d1fae5}
+.hf[disabled]{opacity:.65}
+#hfPip{position:fixed;left:12px;bottom:calc(12px + var(--sab));width:108px;height:81px;border-radius:12px;overflow:hidden;
+  border:1.5px solid rgba(52,211,153,.65);box-shadow:0 0 18px rgba(52,211,153,.28);background:#060911;z-index:7;display:none;pointer-events:none}
+#hfPip.on{display:block}
+#hfPip::after{content:"🖐️";position:absolute;right:3px;top:1px;font-size:11px;filter:drop-shadow(0 0 3px #000)}
+.hfnote{margin:10px 0 0;padding:10px 12px;border-radius:12px;border:1px dashed rgba(52,211,153,.45);background:rgba(52,211,153,.06);
+  font-size:11.5px;line-height:1.6;color:#a7f3d0;word-break:keep-all;display:none}
+.hfnote.on{display:block}
+.hfnote b{color:var(--am);font-weight:800}
+body.hf-on{--chromeh:3.1rem}
+body.hf-on #home{width:2.4rem;height:2.4rem}
 .foot{margin-top:16px;display:flex;justify-content:space-between;gap:8px;font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;color:var(--dim2)}
 
 /* 오른쪽 아래 전체화면 */
@@ -146,11 +173,11 @@ h1 span{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.22e
 #stage{position:fixed;inset:0;display:none;background:#060911;z-index:20}
 #stage.on{display:block}
 #chrome{position:absolute;left:0;right:0;top:0;z-index:30;display:flex;align-items:center;gap:8px;
-  height:calc(2.5rem + var(--sat));padding:calc(.25rem + var(--sat)) .5rem .25rem;
+  height:calc(var(--chromeh) + var(--sat));padding:calc(.25rem + var(--sat)) .5rem .25rem;
   background:rgba(6,9,17,.97);border-bottom:1px solid rgba(148,163,184,.22)}
 #home{flex:0 0 auto;width:1.9rem;height:1.9rem;opacity:.95}
-#frame{position:absolute;left:0;top:calc(2.5rem + var(--sat));width:100%;
-  height:calc(100% - 2.5rem - var(--sat));border:0;background:#060911}
+#frame{position:absolute;left:0;top:calc(var(--chromeh) + var(--sat));width:100%;
+  height:calc(100% - var(--chromeh) - var(--sat));border:0;background:#060911}
 #tagbar{
   flex:1 1 auto;min-width:0;text-align:center;
   font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:var(--dim);
@@ -198,6 +225,12 @@ h1 span{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.22e
     </div>
     <p class="sub">몸을 움직여 과학 원리를 직접 확인하는 <b>중학교 과학 모션 실험실</b>.<br>카메라 앞에 서서 실험을 골라 주세요.</p>
 
+    <button class="hf" id="hfBtn" aria-pressed="false">
+      <span class="ic">🖐️</span>
+      <span class="tx"><b>핸즈프리 카메라 켜기</b><small>한 번만 눌러 두면 게임을 열고 닫아도 카메라가 계속 켜져 있어요</small></span>
+    </button>
+    <p class="hfnote" id="hfNote">손을 화면 위에 <b>1.3초</b> 세우면 그 버튼이 눌려요. 게임 안에서는 위쪽 <b>🏠</b>로 나오면 돼요.</p>
+
     <div class="strip">
       <div class="stat on"><b id="stReady">4</b><small>READY</small></div>
       <div class="stat"><b id="stSoon">0</b><small>IN QUEUE</small></div>
@@ -220,6 +253,7 @@ h1 span{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.22e
     <div class="foot"><span>EXP-101 · EXP-102 · EXP-103 · EXP-104 · EXP-108 · EXP-112 · EXP-201 · v1.6</span><span>ⓒ SCIENCE MOTION LAB</span></div>
   </div>
   <div class="corner"><button class="nb" id="hFull" aria-label="전체화면"><svg><use href="#i-full"/></svg></button></div>
+  <div id="hfPip" aria-hidden="true"></div>
 </main>
 
 <div id="stage">
@@ -231,6 +265,8 @@ h1 span{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.22e
 </div>
 <div id="toast"></div>
 
+<script src="shared/cam-host.js"></script>
+<script src="shared/hand-cursor.js"></script>
 <script>
 const $ = s => document.querySelector(s);
 const el = document.documentElement, frame = $('#frame'), stage = $('#stage');
@@ -348,19 +384,22 @@ document.addEventListener('webkitfullscreenchange', paintFS);
 
 /* ---------- 게임 열기 / 닫기 ---------- */
 const byDir = d => [...GAMES, ...SOON].find(g => g.dir === d);
+let hubY = 0;                           /* 게임에 들어가기 전 허브 스크롤 위치 */
 function openGame(d, push) {
   const g = byDir(d); if (!g || !g.dir || !GAMES.includes(g)) return;
   frame.src = d + '/index.html';
   $('#tagbar').textContent = g.code + ' · ' + g.title;
   stage.classList.add('on');
   if (push) history.pushState({ g: d }, '', '#' + d);
-  document.body.style.overflow = 'hidden';
+  hubY = window.scrollY || el.scrollTop || 0;
+  el.style.overflow = 'hidden';        /* body 대신 html 을 잠가야 돌아왔을 때 위치가 어긋나지 않음 */
 }
 function closeGame(push) {
-  frame.src = 'about:blank';            /* 게임을 닫으면 카메라도 함께 꺼짐 */
+  frame.src = 'about:blank';            /* 게임만 닫음 · 핸즈프리 카메라는 허브가 계속 들고 있음 */
   stage.classList.remove('on');
   if (push) history.pushState({}, '', location.pathname + location.search);
-  document.body.style.overflow = '';
+  el.style.overflow = '';
+  window.scrollTo(0, hubY);
 }
 $('#home').addEventListener('click', () => closeGame(true));
 window.addEventListener('popstate', () => {
@@ -387,6 +426,70 @@ document.addEventListener('click', e => {
 
 paintFilters(); paintGrid(); paintFS();
 if (GAMES.some(g => g.dir === location.hash.slice(1))) openGame(location.hash.slice(1), false);
+
+/* =======================================================================
+   핸즈프리: 허브가 카메라를 한 번만 열고 계속 유지 → 게임이 그대로 나눠 씀
+   ======================================================================= */
+const hfBtn = $('#hfBtn'), hfPip = $('#hfPip'), hfNote = $('#hfNote');
+let hfOn = false, hfBusy = false;
+
+function hfPaint() {
+  const b = hfBtn.querySelector('.tx b'), s = hfBtn.querySelector('.tx small');
+  hfBtn.setAttribute('aria-pressed', hfOn ? 'true' : 'false');
+  b.textContent = hfOn ? '🖐️ 핸즈프리 켜짐 · 손으로 누르기' : '🖐️ 핸즈프리 카메라 켜기';
+  s.textContent = hfOn
+    ? '게임을 바꿔도 카메라가 끊기지 않아요 · 끄려면 다시 누르세요'
+    : '한 번만 눌러 두면 게임을 열고 닫아도 카메라가 계속 켜져 있어요';
+  hfPip.classList.toggle('on', hfOn);
+  hfNote.classList.toggle('on', hfOn);
+  document.body.classList.toggle('hf-on', hfOn);
+}
+
+async function hfToggle() {
+  if (hfBusy) return;
+  if (hfOn) {
+    if (window.SMHost) SMHost.stop();
+    hfOn = false; hfPaint();
+    toast('핸즈프리 카메라를 껐어요');
+    return;
+  }
+  hfBusy = true; hfBtn.disabled = true;
+  try {
+    await SMHost.init({ mount: hfPip });
+    hfOn = true; hfPaint();
+    let said = false;
+    const un = __SM_HOST__.subscribe(() => {
+      if (said) return;
+      said = true;
+      toast('몸 인식 완료! 손을 화면 위에 1.3초 세워 보세요');
+      un();
+    });
+    toast('카메라를 켰어요. 이제 손으로 실험을 골라 보세요');
+  } catch (e) {
+    hfOn = false; hfPaint();
+    toast('카메라를 켤 수 없어요. 브라우저의 카메라 권한을 허용했는지 확인해 주세요.');
+  } finally {
+    hfBusy = false; hfBtn.disabled = false;
+  }
+}
+hfBtn.addEventListener('click', hfToggle);
+
+/* ---------- 공중 손 커서: 허브(카드·필터·전체화면) + 게임 안 상단 🏠 ---------- */
+const HC = window.HandCursor ? HandCursor.attach({
+  poses: () => (window.__SM_HOST__ && __SM_HOST__.active) ? __SM_HOST__.latestPose : null,
+  active: () => hfOn && !!window.__SM_HOST__ && __SM_HOST__.active,
+  target: () => stage.classList.contains('on')
+    ? '#chrome button'
+    : '.card[data-g], .chip, #hfBtn, #hFull',
+  region: () => stage.classList.contains('on')
+    ? (() => { const r = $('#chrome').getBoundingClientRect(); return { top: 0, bottom: r.bottom }; })()
+    : null,
+  /* 게임 중에는 위쪽 🏠 한 곳만 노리므로 손을 조금만 들어도 닿게 상하를 넓게 */
+  gain: () => stage.classList.contains('on') ? [1.6, 2.6] : [1.5, 1.35],
+  dwell: 1300
+}) : null;
+
+hfPaint();
 </script>
 </body>
 </html>

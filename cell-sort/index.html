@@ -10,6 +10,8 @@
 <script src="../shared/sound.js"></script>
 <script src="../shared/far.js"></script>
 <script src="../shared/tutorial.js"></script>
+<script src="../shared/cam-host.js"></script>
+<script src="../shared/hand-cursor.js"></script>
 <script src="../shared/feedback.js"></script>
 <link rel="stylesheet" href="../shared/game-common.css?v=1">
 <style>
@@ -194,6 +196,7 @@ body.embed .hud-box{min-width:4.1rem}
   </div>
   <div class="corner">
     <button class="ibtn" id="sSound" aria-label="효과음"></button>
+    <button class="ibtn" id="sVoice" aria-label="음성 안내"></button>
     <button class="ibtn" id="sFull" data-fs aria-label="전체화면"></button>
   </div>
 </section>
@@ -292,7 +295,9 @@ body.embed .hud-box{min-width:4.1rem}
 import {PoseLandmarker, FilesetResolver} from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm";
 
 const $ = s => document.querySelector(s);
-const video = $('#v'), cv = $('#c'), ctx = cv.getContext('2d');
+const videoEl = $('#v'), cv = $('#c'), ctx = cv.getContext('2d');
+let video = videoEl;          /* 핸즈프리(허브)일 때는 허브의 공용 <video> 로 바뀜 */
+let HOSTED = false;           /* 허브가 켜 둔 공용 카메라를 그대로 쓰는 중인가 */
 const MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
 const WASM = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm';
 const QS = new URLSearchParams(location.search);
@@ -560,6 +565,9 @@ function paintSound() {
   $('#btnSound').classList.toggle('off', !on);
   setIcon('#cSound', on ? 'sound' : 'mute');
   setIcon('#sSound', on ? 'sound' : 'mute');
+  const cs = document.getElementById('cSound'), ss = document.getElementById('sSound');
+  if (cs) cs.classList.toggle('off', !on);
+  if (ss) ss.classList.toggle('off', !on);
 }
 function toggleSound() {
   soundOn = !soundOn;
@@ -574,6 +582,8 @@ function paintVoice() {
   const on = GS.isVoiceEnabled();
   setIcon('#btnVoice', on ? 'voice' : 'voiceOff', '음성');
   $('#btnVoice').classList.toggle('off', !on);
+  const sv = document.getElementById('sVoice');        /* 시작 화면에서도 음성만 끄고 켜기 */
+  if (sv) { setIcon('#sVoice', on ? 'voice' : 'voiceOff'); sv.classList.toggle('off', !on); }
 }
 function toggleVoice() {
   const on = !GS.isVoiceEnabled();
@@ -589,6 +599,23 @@ document.addEventListener('click', e => {
 
 /* ---------- 카메라 / 모델 ---------- */
 async function ensureCamera() {
+  /* 허브가 핸즈프리 카메라를 켜 두었으면 getUserMedia 를 다시 부르지 않고 그대로 씀 */
+  let host = window.SMSource ? SMSource.get() : null;
+  if (host) {
+    HOSTED = true; video = host.video;
+    if (!host.detectorReady && host.ready) { try { await host.ready; } catch (e) {} }
+    host = (window.SMSource && SMSource.get()) || null;
+    if (host) {
+      if (!video.videoWidth) await new Promise(r => {
+        let done = false;
+        const go = () => { if (!done) { done = true; r(); } };
+        try { video.addEventListener('loadeddata', go, {once: true}); } catch (e) {}
+        setTimeout(go, 1500);
+      });
+      return;
+    }
+  }
+  HOSTED = false; video = videoEl;
   if (!stream) {
     stream = await navigator.mediaDevices.getUserMedia({
       video: {facingMode: facing, width: {ideal: 1280}, height: {ideal: 720}}, audio: false
@@ -599,6 +626,7 @@ async function ensureCamera() {
   if (!video.videoWidth) await new Promise(r => video.onloadedmetadata = r);
 }
 async function ensureModel() {
+  if (HOSTED) return;           /* 허브가 이미 몸 인식을 돌리고 있음 */
   if (landmarker) return;
   const vision = await FilesetResolver.forVisionTasks(WASM);
   const opts = {runningMode: 'VIDEO', numPoses: 1, minPoseDetectionConfidence: .5, minPosePresenceConfidence: .5, minTrackingConfidence: .5};
@@ -610,8 +638,9 @@ async function ensureModel() {
 }
 function stopCam() {
   running = false;
+  if (HOSTED) return;           /* 공용 카메라는 허브가 계속 들고 있음 — 끊지 않음 */
   if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
-  video.srcObject = null;
+  if (video === videoEl) video.srcObject = null;
 }
 function startLoop() {
   running = true;
@@ -959,7 +988,10 @@ function drawFrame() {
 function frame(now, my) {
   if (my !== loopId || !running) return;
   const dt = Math.min(.05, (now - lastNow) / 1000); lastNow = now;
-  if (landmarker && video.readyState >= 2 && video.currentTime !== lastVT) {
+  if (HOSTED) {
+    const hp = window.SMSource ? SMSource.poses() : null;
+    if (hp) poses = hp;                      /* 허브가 읽은 포즈를 지연 없이 그대로 */
+  } else if (landmarker && video.readyState >= 2 && video.currentTime !== lastVT) {
     lastVT = video.currentTime;
     try { poses = landmarker.detectForVideo(video, now).landmarks || []; } catch (e) {}
   }
@@ -996,9 +1028,9 @@ function calibTick(now) {
   }
   if (!L.ok) { msg.textContent = '카메라에 상반신이 보이도록 서 주세요'; readySince = 0; return; }
   if (!readySince) readySince = now;
-  if (now - readySince > 1100) {
-    cdOn = true; cdEnd = now + 4000;
-    msg.textContent = '좋아요! 4초 뒤에 시작해요';
+  if (now - readySince > (HOSTED ? 500 : 1200)) {
+    cdOn = true; cdEnd = now + (HOSTED ? 2600 : 4000);
+    msg.textContent = HOSTED ? '좋아요! 3초 뒤에 시작해요' : '좋아요! 4초 뒤에 시작해요';
   } else {
     msg.textContent = '그대로 있어 주세요 (몸을 똑바로)';
   }
@@ -1385,6 +1417,7 @@ $('#btnFit').onclick = () => {
 ['#btnFull', '#cFull', '#sFull'].forEach(s => $(s).onclick = toggleFull);
 ['#btnSound', '#cSound', '#sSound'].forEach(s => $(s).onclick = toggleSound);
 $('#btnVoice').onclick = toggleVoice;
+$('#sVoice').onclick = toggleVoice;
 document.addEventListener('visibilitychange', () => { if (document.hidden && screen === 'game') pauseGame(); });
 
 /* ---------- 효과음 ---------- */
@@ -1426,6 +1459,29 @@ if (TEST) {
     okBad: () => [g.ok, g.bad]
   };
 }
+
+/* ---------- 핸즈프리: 공중 손 커서 (시작·일시정지·결과 화면에서만) ---------- */
+function hcHosted() { return !!(window.SMSource && SMSource.get()); }   /* 허브가 지금도 카메라를 들고 있는지 */
+function hcActive() {
+  if (!hcHosted() && !(landmarker && running)) return false;
+  if (screen !== 'game') return true;                 /* 시작 화면 */
+  const to = document.getElementById('tutoOv');       /* 첫 연습 안내 */
+  if (to && to.classList.contains('on')) return true;
+  const ta = document.getElementById('tutoAsk');
+  if (ta && ta.classList.contains('on')) return true;
+  const po = document.getElementById('pauseOverlay');
+  if (po && !po.classList.contains('hidden')) return true;   /* 일시정지 */
+  const rs = document.getElementById('result');
+  if (rs && rs.style.display && rs.style.display !== 'none') return true;   /* 결과 */
+  return false;                                       /* 실제 플레이 중에는 끔 */
+}
+if (window.HandCursor) HandCursor.attach({
+  poses: () => hcHosted() ? SMSource.poses() : poses,
+  active: hcActive,
+  target: '#goBtn, #tutoRedo, #tutoGo, #tutoSkip, #tutoSkipBtn, #askGo, #askMore, #resumeBtn, #quitBtn, #againBtn, #menuBtn, #btnSound, #btnVoice, #sSound, #sVoice, #cSound',
+  gain: [1.5, 1.35],
+  dwell: 1300
+});
 </script>
 </body>
 </html>
