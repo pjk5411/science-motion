@@ -1153,7 +1153,7 @@ function spawnCard(forced) {
   const r = zoneRects(LO)[side < 0 ? 0 : 1];
   const cw = clamp(r.w * .58, 108, 240), ch = cw * .55;
   const x = zoneCenter(side, LO) + rand(-Math.max(4, r.w * .5 - cw * .5 - 10), Math.max(4, r.w * .5 - cw * .5 - 10));
-  const y = LO.top + 30 + ch * .5;      /* 웨이브 안내 배너 아래에서 시작 */
+  const y = LO.top + 50 + ch * .5;      /* 웨이브 안내 배너 아래에서 시작 */
   const fallT = (g.state === 'prac' ? 3.4 : cfg.fall) * prof.spd;
   const vy = (LO.mouthY - y) / Math.max(.8, fallT);
   const c = {side, label, color, tag, x, y, vx: rand(-8, 8), vy, w:cw, h:ch,
