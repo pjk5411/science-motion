@@ -411,6 +411,46 @@
                          a: gone ? Math.max(0, 1 - (p - .68) / .22) : 1}]};
       c.check = p > .72;
       return j;
+    },
+    /* ---------- 열전달 릴레이: 전도(진동) · 대류(순환) · 복사(직접) · 열평형 ---------- */
+    heatConduction: function (t, c) {                 /* 두 손목을 가슴 높이에 모아 빠르게 흔들기 */
+      var j = base(), w = Math.sin(t * 22), w2 = Math.cos(t * 22);
+      j.le = [-.6, -1.08]; j.re = [.6, -1.08];
+      j.lw = [-.14 + .12 * w, -.66 + .05 * w2];
+      j.rw = [.14 + .12 * w, -.66 - .05 * w2];
+      c.heatJit = .5 + .5 * Math.abs(w);
+      c.check = Math.abs(w) > .8;
+      return j;
+    },
+    heatConvection: function (t, c) {                 /* 스쿼트로 위아래 크게 (대류의 순환) */
+      var p = (t * .42) % 1, j = base();
+      var q = p < .3 ? sm(p / .3) : p < .7 ? 1 : 1 - sm((p - .7) / .25);
+      ['head', 'ls', 'rs', 'le', 're', 'lh', 'rh'].forEach(function (k) { j[k] = [j[k][0], j[k][1] + .9 * q]; });
+      j.lw = [-.78, -.42 + .9 * q]; j.rw = [.78, -.42 + .9 * q];
+      j.lk = [-.52 - .1 * q, .95 + .06 * q]; j.rk = [.52 + .1 * q, .95 + .06 * q];
+      j.la = [-.6, 1.9]; j.ra = [.6, 1.9];
+      c.heatCirc = q;
+      c.check = q > .9;
+      return j;
+    },
+    heatRadiation: function (t, c) {                  /* 양팔을 활짝 벌려 유지 (물질 없이 바로) */
+      var w = .5 - .5 * Math.cos(t * 1.7), j = base(), k = .3 + .7 * w;
+      j.le = [-.45 - .3 * k, -1.5]; j.re = [.45 + .3 * k, -1.5];
+      j.lw = [-.75 - 1.05 * k, -1.5 - .18 * k]; j.rw = [.75 + 1.05 * k, -1.5 - .18 * k];
+      c.heatRays = k;
+      c.check = k > .92;
+      return j;
+    },
+    heatBalance: function (t, c) {                    /* 손으로 열을 밀어 두 온도를 같게, 그리고 멈춤 */
+      var p = (t * .34) % 1, j = base();
+      var push = sm(Math.min(1, Math.max(0, (p - .1) / .45)));
+      var sweep = sm(Math.min(1, Math.max(0, (p - .1) / .3))) * (1 - sm(Math.min(1, Math.max(0, (p - .62) / .16))));
+      j.re = [.55 + .5 * sweep, -1.32]; j.rw = [-1.3 + 2.6 * sweep, -1.5];
+      var th = 80 - 30 * push, tc = 20 + 30 * push;
+      c.thermo = [{x: -2.35, t: th, lbl: '뜨거운'}, {x: 2.35, t: tc, lbl: '차가운'}];
+      c.thermoFlow = sweep > .25 ? 1 : 0;
+      c.check = push > .95;
+      return j;
     }
   };
 
@@ -429,6 +469,28 @@
     /* 바닥 */
     ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(10, cy + 1.95 * S); ctx.lineTo(W - 10, cy + 1.95 * S); ctx.stroke();
     /* 뒤쪽 곁다리 */
+    if (c.thermo) {                                    /* 열전달 릴레이 시범: 온도계 두 개 + 열의 흐름 */
+      c.thermo.forEach(function (T) {
+        var tx = cx + T.x * S, bw = Math.max(7, S * .15), y0 = cy - 1.25 * S, hh = 2.15 * S;
+        ctx.fillStyle = 'rgba(8,16,28,.8)'; ctx.strokeStyle = 'rgba(203,213,225,.6)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.rect(tx - bw / 2, y0, bw, hh); ctx.fill(); ctx.stroke();
+        var lv = Math.max(0, Math.min(1, T.t / 100)), mh = hh * lv;
+        ctx.fillStyle = T.t >= 50 ? '#fb7185' : '#38bdf8';
+        ctx.fillRect(tx - bw * .28, y0 + hh - mh, bw * .56, mh);
+        ctx.beginPath(); ctx.arc(tx, y0 + hh, bw * .62, 0, 7); ctx.fill();
+        /* 열평형 목표선(50°C) */
+        ctx.strokeStyle = 'rgba(107,241,120,.8)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(tx - bw * .95, y0 + hh * .5); ctx.lineTo(tx + bw * .95, y0 + hh * .5); ctx.stroke();
+        ctx.fillStyle = '#e2e8f0'; ctx.font = '900 ' + Math.round(S * .2) + 'px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(T.lbl, tx, y0 - S * .24);
+        ctx.fillStyle = '#ffd23f'; ctx.font = '900 ' + Math.round(S * .26) + 'px sans-serif';
+        ctx.fillText(Math.round(T.t) + '°C', tx, y0 + hh + S * .58);
+      });
+      if (c.thermoFlow) {
+        ctx.fillStyle = '#ffd23f'; ctx.font = '900 ' + Math.round(S * .42) + 'px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('열 →', cx, cy - S * 1.05);
+      }
+    }
     if (c.ring) {
       var rr = c.ring.r * S * (.85 + .15 * Math.sin(t * 6));
       ctx.setLineDash([8, 6]); ctx.lineWidth = 3; ctx.strokeStyle = kind === 'side' ? RED : YEL;
@@ -845,7 +907,7 @@
   };
 
   /* 시작 화면: 연습을 이미 마쳤어도 다시 해 볼 수 있는 버튼 */
-  var KEYS = {'volleyball': 'volley', 'pose-catch': 'pose', 'mole-foot': 'mole', 'bug-catch': 'bug', 'disaster-escape': 'disaster', 'slack-time': 'slack', 'nag-smash': 'nag', 'wood-chop': 'woodchop', 'mart-sale': 'mart', 'spider-climb': 'spider', 'charge-smash': 'charge', 'state-dance': 'state', 'mirror-laser': 'mirror', 'rocket-balance': 'rocket', 'inquiry-quest': 'inquiry', 'cell-sort': 'cell'};
+  var KEYS = {'volleyball': 'volley', 'pose-catch': 'pose', 'mole-foot': 'mole', 'bug-catch': 'bug', 'disaster-escape': 'disaster', 'slack-time': 'slack', 'nag-smash': 'nag', 'wood-chop': 'woodchop', 'mart-sale': 'mart', 'spider-climb': 'spider', 'charge-smash': 'charge', 'state-dance': 'state', 'mirror-laser': 'mirror', 'rocket-balance': 'rocket', 'inquiry-quest': 'inquiry', 'cell-sort': 'cell', 'heat-relay': 'heat'};
   var gk = null; for (var k in KEYS) if (location.pathname.indexOf(k) >= 0) gk = KEYS[k];
   function addRedo() {
     var go = document.getElementById('goBtn');

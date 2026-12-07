@@ -1,0 +1,1484 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#060911">
+<title>🔥 열전달 릴레이 · SCIENCE MOTION LAB</title>
+<script src="../shared/embed.js"></script>
+<script src="../shared/sound.js"></script>
+<script src="../shared/far.js"></script>
+<script src="../shared/tutorial.js"></script>
+<script src="../shared/feedback.js"></script>
+<link rel="stylesheet" href="../shared/game-common.css?v=1">
+<style>
+/* ==========================================================================
+   열전달 릴레이! (EXP-103) — 중1 과학 · 3단원 열
+   1~2웨이브 [9과03-02] 전도·대류·복사 3대 포즈로 상황 카드 받아 내기
+   3웨이브 [9과03-01] 손으로 열을 밀어 두 물체의 열평형 맞추기
+   - 전도: 양손목을 가슴 높이에 모아 빠르게 흔들기(진동)
+   - 대류: 스쿼트로 위아래 크게 움직이기(순환)
+   - 복사: 양팔을 활짝 벌려 유지(Y·T자, 물질 없이 직접)
+   ========================================================================== */
+:root{--cond:#fbbf24;--conv:#34d399;--radi:#c084fc;--hot:#fb7185;--cold:#38bdf8;--warn:#ffd23f;--bad:#ff4d6d}
+video#v{position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-events:none}
+#c{position:fixed;inset:0;width:100vw;height:100vh;display:block}
+
+/* ---------- 첫 화면 ---------- */
+#start .sbody{gap:.36rem}
+#start h1{font-size:2.05rem;text-shadow:0 0 1rem rgba(251,113,133,.85)}
+#start .tag{font-family:ui-monospace,monospace;font-size:.78rem;letter-spacing:.14em;color:var(--hot)}
+#start .sub{color:#ffd9de}
+.legend{display:flex;gap:.36rem;justify-content:center;flex-wrap:wrap;margin:.05rem 0}
+.legend span{display:flex;align-items:center;gap:.3rem;font-size:.86rem;font-weight:900;padding:.22rem .5rem;border-radius:.7rem;
+  background:rgba(15,23,42,.72);border:1px solid rgba(148,163,184,.25)}
+.legend i{width:1.05rem;height:1.05rem;border-radius:.3rem;display:grid;place-items:center;font-style:normal;font-size:.66rem;font-weight:900;color:#06101c}
+.legend .c i{background:var(--cond);box-shadow:0 0 .45rem var(--cond)}
+.legend .v i{background:var(--conv);box-shadow:0 0 .45rem var(--conv)}
+.legend .r i{background:var(--radi);box-shadow:0 0 .45rem var(--radi)}
+
+/* ---------- 카메라 준비 (화면 맨 위 얇은 바) ---------- */
+#calib{justify-content:flex-start;padding-top:calc(.4rem + var(--sat));padding-bottom:calc(4.4rem + var(--sab))}
+#readyBar{width:min(96vw,34rem);display:flex;flex-direction:column;gap:.22rem;align-items:center;
+  padding:.4rem .6rem .36rem;border-radius:.7rem;border:1.5px solid rgba(251,113,133,.6);
+  background:rgba(6,12,22,.72);box-shadow:0 .2rem .8rem rgba(0,0,0,.35)}
+#readyMsg{font-size:1.02rem;font-weight:900;line-height:1.22;color:#fff;text-wrap:balance}
+#readyBar .row{gap:.3rem}
+#readyBar .chip{font-size:.92rem;padding:.16rem .7rem;border-radius:.5rem;line-height:1.2}
+#readyBar .privacy{margin:0;text-align:center;font-size:.66rem;line-height:1.2;color:#fff;opacity:.72}
+
+/* ---------- 게임 화면 ---------- */
+#game{display:none;position:fixed;inset:0;z-index:3}
+#game.on{display:block}
+#hud{position:fixed;left:.6rem;right:.6rem;top:calc(.5rem + var(--sat));display:flex;flex-direction:column;gap:.22rem;z-index:5;pointer-events:none}
+.hudrow{display:flex;justify-content:space-between;align-items:stretch;gap:.4rem}
+.hudrow .hud-box{flex:0 0 auto;padding:.1rem .4rem;min-width:3.7rem}
+.hudrow .hud-box b{font-size:1.14rem}
+.hudrow .hud-box small{font-size:.64rem}
+.hearts{align-self:center;display:flex;gap:.16rem;padding:.16rem .4rem;align-items:center}
+.hearts svg{width:.92rem;height:.92rem;display:block}
+.hearts.lost svg{animation:hb .52s ease}
+@keyframes hb{0%,100%{transform:scale(1)}30%{transform:scale(1.4)}60%{transform:scale(.88)}}
+.hmid{display:flex;flex-direction:column;gap:.2rem}
+#mission{display:flex;align-items:baseline;justify-content:center;gap:.35rem;flex-wrap:wrap;padding:.12rem .5rem .16rem;text-align:center}
+#misTitle{font-size:.95rem;font-weight:900;color:#fff;line-height:1.15;text-shadow:0 0 .45rem rgba(251,113,133,.55)}
+#misSub{font-size:.68rem;font-weight:800;color:#ffd0d6;line-height:1.14;word-break:keep-all}
+.trow{display:flex;align-items:center;gap:.45rem}
+.tbar{flex:1;height:.66rem;border-radius:999px;background:rgba(255,255,255,.18);border:2px solid rgba(251,113,133,.5);overflow:hidden}
+.tbar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#fb7185,#fbbf24)}
+#tSec{min-width:2.3rem;text-align:right;font-size:1.24rem;font-weight:900;color:var(--yel);text-shadow:0 .12rem 0 var(--ink)}
+#hCombo{min-width:3rem;text-align:center;font-size:1rem;font-weight:900;color:#9fb3cc;padding:.08rem .3rem;border-radius:.5rem;
+  background:rgba(6,12,22,.66);border:1.5px solid rgba(251,113,133,.3);transition:color .2s,border-color .2s}
+#hCombo.on{color:var(--yel);border-color:rgba(255,210,63,.8)}
+#hud #banner{position:absolute;left:0;right:0;top:100%;bottom:auto;width:auto;transform:none;display:flex;align-items:center;justify-content:center;
+  max-width:94vw;min-height:1.7rem;margin:.2rem auto 0;
+  padding:.22rem .7rem;font-size:.82rem;line-height:1.24;font-weight:900;text-align:center;white-space:normal;pointer-events:none;
+  border-radius:.7rem;opacity:0;transition:opacity .18s}
+#hud #banner.show{opacity:1}
+#game .corner{z-index:6}
+
+/* 멀리서 보기(far) — 글자는 크게, HUD는 조금 작게 */
+html.far #hud .hud-box{padding:.08rem .4rem;min-width:3.3rem}
+html.far #hud .hud-box b{font-size:1.02rem}
+html.far #hud .hud-box small{font-size:.56rem}
+html.far #hud .hearts svg{width:.8rem;height:.8rem}
+html.far #misTitle{font-size:.86rem}
+html.far #misSub{font-size:.6rem}
+html.far #tSec{font-size:1rem}
+html.far #hCombo{font-size:.86rem}
+html.far #hud #banner{font-size:.72rem;min-height:1.26rem;padding:.12rem .5rem}
+
+/* 가로가 넓은 화면(노트북·TV)은 목표 줄을 한 줄로 펴서 위쪽을 얇게 */
+@media (min-width:720px){
+  .hmid{flex-direction:row;align-items:center;gap:.5rem}
+  #mission{flex:0 0 auto}
+  #misTitle{font-size:1.05rem}
+  #misSub{display:none}
+}
+@media (max-width:520px){ #misSub{display:none} }
+@media (max-width:380px){
+  #game .corner{right:.6rem;gap:.28rem}
+  #game .corner .ibtn:has(.cap){width:2.35rem;height:2.75rem}
+  #game .corner .ibtn svg{width:.95rem;height:.95rem}
+  #game .corner .ibtn .cap{font-size:.55rem}
+  #misTitle{font-size:.95rem}
+}
+#warnFlash{position:fixed;inset:0;pointer-events:none;z-index:4;opacity:0;
+  background:radial-gradient(ellipse at center,rgba(255,77,109,0) 42%,rgba(255,77,109,.62) 100%);transition:opacity .08s}
+#warnFlash.on{opacity:.5}
+#warnFlash.ok{background:radial-gradient(ellipse at center,rgba(52,211,153,0) 42%,rgba(52,211,153,.5) 100%)}
+#start .row{max-width:100%}
+#devs .chip{padding:.45rem .85rem}
+
+/* 화면 낭독기용 (보이는 글자 아님) */
+.sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+/* ---------- 결과 ---------- */
+#result .panel{gap:.5rem}
+#resTitle{font-size:2rem}
+.scorebig{display:flex;flex-direction:column;align-items:center;padding:.32rem 1.1rem;border:2px solid var(--cy);border-radius:1rem;
+  background:var(--navy2);box-shadow:0 .3rem 0 var(--ink);min-width:60%}
+.scorebig small{font-size:.9rem;font-weight:900;letter-spacing:.12em;color:var(--yel)}
+.scorebig b{font-size:2.9rem;font-weight:900;line-height:1.1;color:#fff;font-variant-numeric:tabular-nums}
+#grade{font-size:1.22rem;font-weight:900;color:#fff;text-align:center;line-height:1.3}
+#grade em{font-style:normal;color:var(--yel)}
+#stats{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:.4rem}
+#stats div{text-align:center;background:var(--navy2);border:2px solid rgba(251,113,133,.5);border-radius:.9rem;padding:.36rem .3rem}
+#stats small{display:block;font-size:.88rem;font-weight:900;color:var(--yel)}
+#stats b{font-size:1.6rem;font-weight:900;font-variant-numeric:tabular-nums}
+#missLine{width:100%;text-align:center;font-size:.96rem;font-weight:900;color:#ffd23f;line-height:1.4}
+#missLine .seg{white-space:nowrap}
+#principle{width:100%;text-align:left;background:rgba(52,211,153,.08);border:1.5px solid rgba(52,211,153,.45);border-radius:1rem;padding:.68rem .92rem}
+#principle b{display:block;font-size:1.04rem;color:#9ff2b3;margin-bottom:.2rem}
+#principle p{font-size:.98rem;line-height:1.5;color:#eaf6ff;word-break:keep-all}
+#principle p em{font-style:normal;font-weight:900;color:#ffd23f}
+#lesson{font-family:ui-monospace,monospace;font-size:.75rem;letter-spacing:.05em;color:#8fb1c8;text-align:center}
+#result .row{flex-wrap:nowrap;gap:.4rem}
+#result .row .btn{font-size:1.2rem;padding:.5rem 1rem}
+#game.over .corner{display:none}
+/* 연습 중 진행 표시줄을 하단 버튼 위로 조금 더 올림 (tutorial.js 기본값보다 우선) */
+#tutoBar:not(.off){bottom:calc(196px + var(--sab))}
+
+/* ---------- ?embed=1 (science 차시 슬라이드 안) ---------- */
+body.embed .ibtn[data-fs]{display:none}
+body.embed #start{padding:calc(.6rem + var(--sat)) .8rem calc(1rem + var(--sab));justify-content:flex-start;overflow-y:auto}
+body.embed #start h1{font-size:1.55rem}
+body.embed #start .sbody{gap:.26rem;max-width:min(96vw,34rem)}
+body.embed #start .tag{font-size:.66rem}
+body.embed #start .legend span{font-size:.78rem;padding:.16rem .42rem}
+body.embed #start .hint,body.embed #start .record{font-size:.86rem}
+body.embed #start .howto{font-size:.9rem}
+body.embed #start .btn{font-size:1.18rem;padding:.48rem 1.4rem}
+body.embed #start .chip{font-size:.92rem;padding:.28rem .7rem}
+body.embed #start .corner{right:.4rem;bottom:.4rem}
+body.embed .hud-box{min-width:4.1rem}
+</style>
+</head>
+<body>
+<video id="v" playsinline muted autoplay></video>
+<canvas id="c"></canvas>
+
+<!-- 첫 화면 -->
+<section id="start" class="screen on first">
+  <div class="sbody">
+    <p class="tag">EXP-103 · 중1</p>
+    <h1>🔥 열전달 릴레이!</h1>
+    <p class="sub">중1 과학 · 3단원 열</p>
+    <div class="legend">
+      <span class="c"><i>〰</i>전도 · 손 흔들기</span>
+      <span class="v"><i>↕</i>대류 · 스쿼트</span>
+      <span class="r"><i>Y</i>복사 · 팔 벌리기</span>
+    </div>
+    <div class="label">어떤 기기로 하나요?</div>
+    <div class="row" id="devs">
+      <button class="chip" data-d="phone">폰</button>
+      <button class="chip" data-d="tablet">태블릿</button>
+      <button class="chip" data-d="laptop">노트북</button>
+      <button class="chip" data-d="tv">TV</button>
+    </div>
+    <p class="hint" id="devHint"></p>
+    <button class="btn" id="goBtn">시작하기</button>
+    <div class="row"><button class="chip ghost" id="resetBtn">기록 지우기</button></div>
+    <p class="record" id="record"></p>
+    <p class="howto">내려오는 상황 카드에 맞는 포즈를 취하고, 마지막엔 열평형을 맞춰요!</p>
+  </div>
+  <div class="corner">
+    <button class="ibtn" id="sSound" aria-label="효과음"></button>
+    <button class="ibtn" id="sFull" data-fs aria-label="전체화면"></button>
+  </div>
+</section>
+
+<!-- 카메라 준비 (카운트다운) -->
+<section id="calib" class="screen">
+  <div id="readyBar" class="glass">
+    <div id="readyMsg">카메라를 준비하고 있어요…</div>
+    <div class="row">
+      <button class="chip ghost" id="calibBack">메뉴</button>
+    </div>
+    <p class="privacy">영상은 저장·전송되지 않고 기기 안에서만 처리돼요</p>
+  </div>
+  <div class="corner">
+    <button class="ibtn" id="cSound" aria-label="효과음"></button>
+    <button class="ibtn" id="cFull" data-fs aria-label="전체화면"></button>
+  </div>
+</section>
+
+<!-- 게임 -->
+<section id="game">
+  <div id="hud">
+    <div class="hudrow">
+      <div class="hud-box glass"><small>SCORE</small><b id="hScore">0</b></div>
+      <div class="hearts glass" id="hHearts"></div>
+      <div class="hud-box glass"><small>WAVE</small><b id="hWave">1/3</b></div>
+    </div>
+    <div class="hmid">
+      <div id="mission" class="glass">
+        <b id="misTitle">열전달 포즈</b>
+        <span id="misSub">카드에 맞는 포즈를 취해요</span>
+      </div>
+    </div>
+    <div class="trow" id="trow">
+      <b id="hCombo">×0</b>
+      <div class="tbar"><i id="tFill"></i></div>
+      <b id="tSec">45</b>
+    </div>
+    <div id="banner" class="glass"></div>
+  </div>
+  <div class="corner">
+    <button class="ibtn" id="btnPause" aria-label="멈춤"></button>
+    <button class="ibtn" id="btnFit" aria-label="화면 맞추기"></button>
+    <button class="ibtn" id="btnSound" aria-label="효과음"></button>
+    <button class="ibtn" id="btnVoice" aria-label="음성 안내"></button>
+    <button class="ibtn" id="btnFull" data-fs aria-label="전체화면"></button>
+  </div>
+</section>
+
+<!-- 일시정지 -->
+<div id="pauseOverlay" class="overlay hidden">
+  <div class="panel glass">
+    <h2>잠깐 멈춤</h2>
+    <p class="hint">전도는 진동, 대류는 순환, 복사는 직접! 두 물체는 결국 같은 온도가 돼요</p>
+    <div class="row">
+      <button class="btn" id="resumeBtn">계속하기</button>
+      <button class="btn ghost" id="quitBtn">실험 나가기</button>
+    </div>
+  </div>
+</div>
+
+<!-- 결과 -->
+<section id="result" class="overlay" style="display:none">
+  <div class="panel glass">
+    <h2 id="resTitle">실험 결과</h2>
+    <div class="scorebig"><small>최종 점수</small><b id="resScore">0</b></div>
+    <div id="grade"></div>
+    <div id="stats">
+      <div><small>바르게 맞춤</small><b id="resOk">0</b></div>
+      <div><small>놓친 카드</small><b id="resBad">0</b></div>
+      <div><small>최고 콤보</small><b id="resCombo">0</b></div>
+      <div><small>최고 기록</small><b id="resBest">0</b></div>
+    </div>
+    <p id="missLine"></p>
+    <div id="principle"><b>💡 오늘의 원리</b>
+      <p>열은 <em>전도(진동)</em>·<em>대류(순환)</em>·<em>복사(직접)</em>로 이동하며, 온도가 다른 두 물체는 결국 같은 온도(<em>열평형</em>)가 됩니다.</p>
+    </div>
+    <p id="lesson">중1 과학 · 3단원 열 <span style="white-space:nowrap">[9과03-01]</span> <span style="white-space:nowrap">[9과03-02]</span></p>
+    <div class="row">
+      <button class="btn" id="againBtn">다시 하기</button>
+      <button class="btn ghost" id="menuBtn">처음으로</button>
+    </div>
+    <a class="btn ghost" data-feedback href="https://docs.google.com/forms/d/e/1FAIpQLSdY2Vr-7C74jSdRNs_DJzCtKzbbznEzpJ9UHfDkUAvlMpqZpg/viewform?usp=pp_url&entry.1625488600=%EC%97%B4%EC%A0%84%EB%8B%AC%20%EB%A6%B4%EB%A0%88%EC%9D%B4" target="_blank" rel="noopener" style="display:block;width:100%;text-align:center;text-decoration:none">의견 보내기</a>
+  </div>
+</section>
+
+<div id="toast" class="glass hidden"></div>
+<div id="warnFlash"></div>
+<p id="srZone" class="sr-only" aria-live="polite"></p>
+
+<script type="module">
+import {PoseLandmarker, FilesetResolver} from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm";
+
+const $ = s => document.querySelector(s);
+const video = $('#v'), cv = $('#c'), ctx = cv.getContext('2d');
+const MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
+const WASM = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm';
+const QS = new URLSearchParams(location.search);
+const EMBED = QS.get('embed') === '1';
+const TEST = QS.get('test') === '1';
+if (EMBED) document.body.classList.add('embed');
+
+/* =====================================================================
+   기기별 설정
+   ===================================================================== */
+const PROFILES = {
+  phone:  {label:'폰',     ui:1,    minVis:.5, spd:1.1,  hint:'폰을 세워 두고, 상반신이 다 보이게 서 주세요.'},
+  tablet: {label:'태블릿', ui:1.25, minVis:.4, spd:1.05, hint:'조금 물러서서 상체와 양팔이 다 보이게 서 주세요.'},
+  laptop: {label:'노트북', ui:1.1,  minVis:.5, spd:1,    hint:'카메라 앞에 상반신이 보이게 서 주세요.'},
+  tv:     {label:'TV',    ui:1.2,  minVis:.4, spd:.95,  hint:'TV는 판정이 넓어요. 팔을 벌릴 수 있게 조금 떨어져 서 주세요.'}
+};
+
+/* =====================================================================
+   판정 기준  (모든 수치는 여기서만 고치면 됩니다)
+   - 길이는 모두 '어깨너비(sw)'로 나눈 값이라 기기·거리와 상관없이 같게 판정합니다.
+   - 전도: 두 손목이 가슴 높이에 모여 있고, 손목 속도가 빠름(진동)
+   - 대류: 어깨 가운데가 서 있는 기준선보다 크게 내려감(스쿼트)
+   - 복사: 두 손목 사이 거리가 어깨너비의 1.55배보다 넓고, 어깨 높이 이상
+   ===================================================================== */
+const GAME_S = 45;             /* 한 판 45초 */
+const LIVES = 3;               /* 하트 3개 */
+const INV_MS = 900;            /* 잃은 뒤 무적 */
+const HEART_GAP_MS = 450;      /* 하트가 한 번에 여러 개 빠지지 않게 */
+const PTS_OK = 150;            /* 포즈 성공 */
+const COMBO_PTS = 20;          /* 콤보 1당 보너스 (최대 8콤보) */
+const HOLD_OK = .45;           /* 포즈를 이만큼 유지하면 성공 */
+const HOLD_OK_2 = .5;          /* 2웨이브는 조금 더 길게 */
+const WRONG_HOLD = 1.7;        /* 오답 포즈를 이만큼 유지하면 하트 −1 */
+const CARD_GAP = .42;          /* 다음 카드까지 쉬는 시간 */
+const RADI_SPAN = 1.55;        /* 복사: 두 손목 사이 / 어깨너비 */
+const RADI_UP = .22;           /* 복사: 손목이 어깨선보다 이만큼 위까지 */
+const COND_SPAN = .95;         /* 전도: 두 손목이 이만큼 가까이 */
+const COND_SPD = .9;           /* 전도: 손목 속도(어깨너비/초) */
+const COND_BAND = .46;         /* 전도: 가슴 높이 ±(몸통길이×이 값) */
+const CONV_ON = .13;           /* 대류: 어깨가 이만큼 내려가면 스쿼트 */
+const CONV_OFF = .085;         /* 대류: 이만큼 올라와야 풀림 (깜박임 방지) */
+const EQ_GAP = 3;              /* 열평형: 두 온도 차 ≤ 3°C */
+const EQ_HOLD = .6;            /* 열평형: 손을 멈추고 이만큼 유지 */
+const PUSH_V = .85;            /* 열을 미는 손 속도(어깨너비/초) */
+const HEAT_RATE = 11;          /* 미는 동안 1초에 옮겨 가는 온도(°C) */
+
+const WAVES = [
+  {at:0,  fall:4.4, name:'WAVE 1 · 전도·대류·복사'},
+  {at:14, fall:3.7, name:'WAVE 2 · 더 빨라져요!'},
+  {at:27, fall:0,   name:'WAVE 3 · 열평형 맞추기'}
+];
+
+const CAT = {
+  conduction:{key:'conduction', name:'전도', short:'손 흔들', col:'#fbbf24', icon:'〰',
+    how:'양손을 가슴 높이에 모아 빠르게 흔들어요'},
+  convection:{key:'convection', name:'대류', short:'스쿼트', col:'#34d399', icon:'↕',
+    how:'스쿼트로 위아래 크게 움직여요'},
+  radiation:{key:'radiation', name:'복사', short:'팔 벌리기', col:'#c084fc', icon:'Y',
+    how:'양팔을 활짝 벌려 잠깐 유지해요'}
+};
+const CATS = ['conduction', 'convection', 'radiation'];
+
+/* 상황 카드 ([9과03-02] 전도·대류·복사) */
+const CARDS = {
+  conduction:['뜨거운 국 속 쇠숟가락','프라이팬 손잡이가 뜨거워짐','얼음 위에 놓인 쇠구슬이 녹음','뜨거운 라면 냄비에 담근 국자',
+    '차가운 얼음장에 대면 손이 시려움','다리미 판으로 옷에 열이 퍼짐','뜨거운 커피를 저은 쇠숟가락','추운 날 금속 문고리가 차갑게 느껴짐',
+    '전기장판 위 이불이 따뜻해짐','쇠젓가락으로 뜨거운 고기를 집음'],
+  convection:['방 아래쪽 난로의 공기가 순환','에어컨을 천장 쪽에 설치','주전자 속 물이 데워지며 순환','냄비 아래를 가열하니 물이 빙글빙글',
+    '온돌방 바닥 공기가 데워져 위로','냉동실을 냉장고 위쪽에 둠','따뜻한 공기가 위로 올라가 방이 데워짐','여름 오후 차 안의 뜨거운 공기가 위로',
+    '낮에 바다에서 육지로 부는 바람','보일러의 뜨거운 물이 집 안을 돎'],
+  radiation:['태양열이 지구에 닿음','모닥불 앞에서 손을 쬠','난로 옆에 서 있으면 따뜻함','겨울 햇살이 창가를 따뜻하게 함',
+    '캠프파이어의 열이 얼굴에 느껴짐','전기 히터 앞에 서면 얼굴이 따뜻함','우주에서 태양 빛이 지구까지 옴','햇볕 아래 앉아 있으면 몸이 따뜻해짐',
+    '불꽃 근처에서 느껴지는 따뜻함','한겨울 햇볕에 마당이 데워짐']
+};
+const MISS_HINT = {
+  conduction:'전도! 고체 속에서 열이 진동으로 전달돼요',
+  convection:'대류! 액체·기체가 빙글빙글 순환해요',
+  radiation:'복사! 물질 없이 바로 전달돼요'
+};
+
+const NS = 0, LS = 11, RS = 12, LE = 13, RE = 14, LW = 15, RW = 16, LH = 23, RH = 24, LK = 25, RK = 26, LA = 27, RA = 28;
+
+/* ---------- 상태 ---------- */
+let dev = 'phone', prof = PROFILES.phone, facing = 'user', fit = 'contain', D = 1;
+let soundOn = localStorage.getItem('hr-sound') !== 'off';
+let landmarker = null, stream = null, running = false, loopId = 0;
+let lastVT = -1, lastNow = 0, poses = [], screen = 'start';
+let G = {ox:0, oy:0, dw:1, dh:1, m:true};
+let cdOn = false, cdEnd = 0, readySince = 0;
+let toastT = 0, bannerT = 0, resetArmed = 0, warnT = 0, lostHandAt = 0, lastHeartAt = 0;
+let LO = {W:innerWidth, H:innerHeight, top:120, stripTop:700, stripBottom:760, cardStart:200, cardEnd:640, thermoTop:200, thermoH:320};
+let g = newGame();
+
+/* 몸 상태 — 자세 판정에 쓰는 값들 */
+const L = {ok:false, hasHip:false, sw:120, midX:0, midY:0, hipX:null, base:null, sum:0, n:0,
+           depth:0, span:0, speed:0, motion:0, vxd:0, pose:null, poseSince:0, lost:0, wl:null, wr:null, vis:false};
+const sm = {};
+const SMOOTH = .42;
+
+const rand = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+
+function newGame() {
+  return {state:'idle', score:0, combo:0, bestCombo:0, lives:LIVES, elapsed:0, time:GAME_S, wave:-1,
+          card:null, nextAt:0, hold:0, wrong:0, ok:0, bad:0, badHints:[], fx:[], pops:[], shake:0,
+          inv:0, prac:null, prev:'play', log:[], pushed:false,
+          eq:{th:80, tc:20, holdT:0, done:false, warnAt:0, hintAt:0, flow:0}};
+}
+
+/* ---------- 기기 / 화면 ---------- */
+function autoDevice() {
+  const touch = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+  if (touch) return Math.min(innerWidth, innerHeight) >= 600 ? 'tablet' : 'phone';
+  return innerWidth >= 1600 ? 'tv' : 'laptop';
+}
+function applyDevice(d) {
+  dev = d; prof = PROFILES[d];
+  document.documentElement.style.setProperty('--ui', prof.ui);
+  document.querySelectorAll('#devs .chip').forEach(b => b.classList.toggle('on', b.dataset.d === d));
+  $('#devHint').textContent = prof.hint;
+}
+function show(id) {
+  screen = id;
+  ['start', 'calib', 'game'].forEach(s => $('#' + s).classList.toggle('on', s === id));
+}
+function toast(t) {
+  const el = $('#toast'); el.textContent = t; el.classList.remove('hidden'); el.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 2600);
+}
+function banner(txt, ms) {
+  const el = $('#banner'); el.textContent = txt; el.classList.add('show');
+  clearTimeout(bannerT); bannerT = setTimeout(() => el.classList.remove('show'), ms || 1700);
+}
+function resize() {
+  const R = Math.min(devicePixelRatio || 1, 2);
+  const w = Math.round(innerWidth * R), h = Math.round(innerHeight * R);
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  D = cv.width / innerWidth;
+}
+/* 화면 배치: 위 HUD 아래가 카드가 내려오는 곳, 아래쪽에 포즈 안내 띠 */
+function layout() {
+  const W = innerWidth, H = innerHeight;
+  const tr = $('#trow');
+  const hudB = tr && tr.getBoundingClientRect ? tr.getBoundingClientRect().bottom : 0;
+  const top = Math.max(hudB + 8, 118);
+  const cn = document.querySelector('#game .corner');
+  const cr = cn ? cn.getBoundingClientRect() : null;
+  const bottomLimit = (cr && cr.top > H * .5 && cr.top < H)
+    ? cr.top - 8
+    : H - Math.max(96, Math.min(120, H * .14));
+  const stripH = clamp(H * .062, 42, 66);
+  const stripBottom = bottomLimit - 2;
+  const stripTop = stripBottom - stripH;
+  const cardEnd = stripTop - 14;
+  const cardStart = top + 96;
+  const thermoTop = top + 54;
+  const thermoH = clamp((bottomLimit - 96) - thermoTop, 160, H * .52);
+  return {W, H, top, bottomLimit, stripTop, stripBottom, stripH, cardStart, cardEnd, thermoTop, thermoH};
+}
+
+/* ---------- 전체화면 ---------- */
+const docEl = document.documentElement;
+const reqFS = docEl.requestFullscreen || docEl.webkitRequestFullscreen;
+const isFS = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+const FS_FAIL = '이 브라우저는 전체화면을 지원하지 않아요. 공유 메뉴에서 "홈 화면에 추가"로 열면 전체화면으로 실행돼요.';
+function paintFull() {
+  const f = isFS();
+  ['#btnFull', '#cFull', '#sFull'].forEach(s => setIcon(s, f ? 'exit' : 'full', s === '#btnFull' ? (f ? '원래대로' : '전체화면') : ''));
+}
+function toggleFull() {
+  if (!reqFS) { toast(FS_FAIL); return; }
+  try {
+    if (isFS()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    else { const r = reqFS.call(docEl); if (r && r.catch) r.catch(() => toast(FS_FAIL)); }
+  } catch (e) { toast(FS_FAIL); }
+}
+document.addEventListener('fullscreenchange', paintFull);
+document.addEventListener('webkitfullscreenchange', paintFull);
+
+/* ---------- 아이콘 ---------- */
+const ICON = {
+  pause:'<svg viewBox="0 0 24 24" width="26" height="26"><rect x="6" y="5" width="4.2" height="14" rx="1.2" fill="currentColor"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.2" fill="currentColor"/></svg>',
+  full:'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>',
+  exit:'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M9 4v5H4M15 4v5h5M15 20v-5h5M9 20v-5H4"/></svg>',
+  sound:'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.8 6a8.5 8.5 0 0 1 0 12"/></svg>',
+  mute:'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M17 9l5 6M22 9l-5 6"/></svg>',
+  voice:'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4.6 4.8h14.8v10.2h-8.3L7 18.8v-3.8H4.6z"/><path d="M8.6 8.6h6.8M8.6 11.8h4.2"/></svg>',
+  voiceOff:'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4.6 4.8h14.8v10.2h-8.3L7 18.8v-3.8H4.6z"/><path d="M9.7 8.4l4.6 4.6M14.3 8.4l-4.6 4.6"/></svg>',
+  fitAll:'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="3" y="6" width="18" height="12" rx="2"/></svg>',
+  fitFill:'<svg viewBox="0 0 24 24" width="26" height="26"><rect x="3" y="6" width="18" height="12" rx="2" fill="currentColor"/></svg>'
+};
+function setIcon(sel, name, cap) {
+  const el = $(sel); if (!el) return;
+  el.innerHTML = ICON[name] + (cap ? `<span class="cap">${cap}</span>` : '');
+}
+function paintFit() {
+  if (fit === 'contain') setIcon('#btnFit', 'fitAll', '전체');
+  else setIcon('#btnFit', 'fitFill', '꽉 참');
+}
+
+/* ---------- 기록 ---------- */
+const loadRec = () => { try { return JSON.parse(localStorage.getItem('hr-rec') || '{}'); } catch (e) { return {}; } };
+function showRecord() {
+  const r = loadRec();
+  $('#record').textContent = r.plays
+    ? `내 최고 점수 ${r.best || 0}점 · 총 ${r.plays}판`
+    : '아직 기록이 없어요. 한 판 해 볼까요?';
+}
+function saveRecord(score) {
+  const r = loadRec();
+  r.plays = (r.plays || 0) + 1;
+  if (r.best === undefined || score > r.best) r.best = score;
+  try { localStorage.setItem('hr-rec', JSON.stringify(r)); } catch (e) {}
+  return r.best;
+}
+$('#resetBtn').onclick = () => {
+  if (!resetArmed) {
+    resetArmed = setTimeout(() => { resetArmed = 0; $('#resetBtn').textContent = '기록 지우기'; }, 3000);
+    $('#resetBtn').textContent = '한 번 더 누르면 지워요';
+    return;
+  }
+  clearTimeout(resetArmed); resetArmed = 0;
+  try { localStorage.removeItem('hr-rec'); } catch (e) {}
+  $('#resetBtn').textContent = '기록 지우기';
+  showRecord();
+  toast('기록을 지웠어요');
+};
+
+/* ---------- 소리 ---------- */
+function beep(f = 660, d = .12, type = 'sine') {
+  if (!soundOn) return;
+  try { GS.tone({f, dur:d, type, vol:.14}); } catch (e) {}
+}
+function paintSound() {
+  const on = soundOn;
+  setIcon('#btnSound', on ? 'sound' : 'mute', on ? '소리' : '무음');
+  $('#btnSound').classList.toggle('off', !on);
+  setIcon('#cSound', on ? 'sound' : 'mute');
+  setIcon('#sSound', on ? 'sound' : 'mute');
+}
+function toggleSound() {
+  soundOn = !soundOn;
+  try { localStorage.setItem('hr-sound', soundOn ? 'on' : 'off'); } catch (e) {}
+  GS.setEnabled(soundOn);
+  if (!soundOn) GS.stopMusic();
+  else if (g.state === 'play') GS.music('heat', Math.max(0, g.wave));
+  paintSound();
+}
+/* 음성 안내만 따로 켜고 끔 — 효과음·배경음(소리 버튼)과 별개 */
+function paintVoice() {
+  const on = GS.isVoiceEnabled();
+  setIcon('#btnVoice', on ? 'voice' : 'voiceOff', '음성');
+  $('#btnVoice').classList.toggle('off', !on);
+}
+function toggleVoice() {
+  const on = !GS.isVoiceEnabled();
+  GS.setVoiceEnabled(on);
+  paintVoice();
+  if (!on) return;
+  if (!soundOn) { toast('소리 버튼도 켜야 음성이 들려요'); return; }
+  GS.say('음성 안내를 켰어요');
+}
+document.addEventListener('click', e => {
+  if (e.target.closest && e.target.closest('button')) beep(740, .06, 'triangle');
+}, true);
+
+/* ---------- 카메라 / 모델 ---------- */
+async function ensureCamera() {
+  if (!stream) {
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: {facingMode: facing, width: {ideal: 1280}, height: {ideal: 720}}, audio: false
+    });
+    video.srcObject = stream;
+  }
+  await video.play();
+  if (!video.videoWidth) await new Promise(r => video.onloadedmetadata = r);
+}
+async function ensureModel() {
+  if (landmarker) return;
+  const vision = await FilesetResolver.forVisionTasks(WASM);
+  const opts = {runningMode: 'VIDEO', numPoses: 1, minPoseDetectionConfidence: .5, minPosePresenceConfidence: .5, minTrackingConfidence: .5};
+  try {
+    landmarker = await PoseLandmarker.createFromOptions(vision, {...opts, baseOptions: {modelAssetPath: MODEL, delegate: 'GPU'}});
+  } catch (e) {
+    landmarker = await PoseLandmarker.createFromOptions(vision, {...opts, baseOptions: {modelAssetPath: MODEL, delegate: 'CPU'}});
+  }
+}
+function stopCam() {
+  running = false;
+  if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+  video.srcObject = null;
+}
+function startLoop() {
+  running = true;
+  const my = ++loopId;
+  lastNow = performance.now();
+  requestAnimationFrame(t => frame(t, my));
+}
+
+/* ---------- 그리기: 영상 ---------- */
+function drawVideo() {
+  const W = cv.width, H = cv.height;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = '#060a18'; ctx.fillRect(0, 0, W, H);
+  const vw = video.videoWidth, vh = video.videoHeight;
+  if (!vw) return;
+  const s = fit === 'contain' ? Math.min(W / vw, H / vh) : Math.max(W / vw, H / vh);
+  const dw = vw * s, dh = vh * s, ox = (W - dw) / 2, oy = (H - dh) / 2;
+  const m = facing === 'user';
+  G = {ox, oy, dw, dh, m};
+  ctx.save();
+  if (m) { ctx.translate(W, 0); ctx.scale(-1, 1); ctx.drawImage(video, W - ox - dw, oy, dw, dh); }
+  else ctx.drawImage(video, ox, oy, dw, dh);
+  ctx.restore();
+  const gr = ctx.createLinearGradient(0, 0, 0, H);
+  gr.addColorStop(0, 'rgba(6,10,24,.64)'); gr.addColorStop(.30, 'rgba(6,10,24,.20)');
+  gr.addColorStop(.66, 'rgba(6,10,24,.26)'); gr.addColorStop(1, 'rgba(6,10,24,.80)');
+  ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
+}
+
+/* ---------- 몸 읽기: 어깨·팔·손목 ---------- */
+function toXY(q) { return {x: (G.ox + (G.m ? 1 - q.x : q.x) * G.dw) / D, y: (G.oy + q.y * G.dh) / D}; }
+
+function updateBody(dt) {
+  const p = poses[0], now = performance.now();
+  const vis = i => { const q = p && p[i]; return q && (q.visibility === undefined ? 1 : q.visibility) >= prof.minVis ? q : null; };
+  const track = i => {
+    const q = vis(i); if (!q) { sm[i] = null; return null; }
+    const n = toXY(q), o = sm[i];
+    return sm[i] = o ? {x: o.x + (n.x - o.x) * SMOOTH, y: o.y + (n.y - o.y) * SMOOTH} : n;
+  };
+  const lS = track(LS), rS = track(RS), lE = track(LE), rE = track(RE), lW = track(LW), rW = track(RW);
+  track(LH); track(RH);
+  const lH = sm[LH], rH = sm[RH];
+  L.ok = !!(lS && rS);
+  L.wl = lW; L.wr = rW; L.lE = lE; L.rE = rE;
+  if (!L.ok) { L.lost += dt; L.pose = null; L.speed *= .8; L.span = 0; return; }
+  L.lost = 0;
+  const sw0 = Math.hypot(lS.x - rS.x, lS.y - rS.y);
+  L.sw = L.sw ? L.sw + (sw0 - L.sw) * .12 : sw0;
+  const sw = clamp(L.sw, 30, innerWidth * .6);
+  const midX = (lS.x + rS.x) / 2, midY = (lS.y + rS.y) / 2;
+  L.midX = midX; L.midY = midY;
+  L.hasHip = !!(lH && rH);
+  const hipY = L.hasHip ? (lH.y + rH.y) / 2 : midY + sw * 1.15;
+  const torso = Math.max(sw * .8, hipY - midY);
+
+  /* 기준선: 카메라 준비(카운트다운) 동안의 어깨 높이를 '서 있는 자세'로 씀 */
+  if (screen === 'calib' || L.base == null) {
+    L.sum += midY; L.n++; L.base = L.sum / L.n;
+  }
+  L.depth = (midY - L.base) / sw;
+  /* 서 있는 자세가 1.2초 넘게 이어지면 기준선을 아주 천천히 다시 맞춤 */
+  if (L.depth < .04) {
+    L.centerT = (L.centerT || 0) + dt;
+    if (L.centerT > 1.2) L.base += (midY - L.base) * .02;
+  } else L.centerT = 0;
+
+  /* 두 손목 사이 거리 */
+  L.span = (lW && rW) ? Math.abs(lW.x - rW.x) / sw : 0;
+  /* 손목 속도 (어깨너비/초) — 이번 프레임의 실제 속도와, 최근 0.4초의 최고 속도를 함께 기억
+     (화면이 느리게 그려지는 기기에서도 '빠르게 흔들기'가 끊기지 않게) */
+  let inst = 0, vinst = 0;
+  const safeDt = Math.max(.008, dt);
+  if (lW && L.plW) {
+    const vx = (lW.x - L.plW.x) / safeDt / sw, vy = (lW.y - L.plW.y) / safeDt / sw;
+    inst = Math.hypot(vx, vy); vinst = vx;
+  }
+  if (rW && L.prW) {
+    const vx = (rW.x - L.prW.x) / safeDt / sw, vy = (rW.y - L.prW.y) / safeDt / sw;
+    const v = Math.hypot(vx, vy);
+    if (v > inst) { inst = v; vinst = vx; }
+  }
+  inst = Math.min(inst, 9);
+  L.speed += (inst - L.speed) * .30;
+  L.motion = Math.max(L.motion * Math.exp(-dt / .38), inst);
+  L.vxd += (vinst - L.vxd) * .5;          /* 3웨이브: 손을 미는 좌우 속도 */
+  L.plW = lW ? {x:lW.x, y:lW.y} : null;
+  L.prW = rW ? {x:rW.x, y:rW.y} : null;
+  L.chest = midY + torso * .55;
+
+  /* 자세 판정: 복사 → 대류 → 전도 순서 (겹칠 때 우선순위) */
+  let pose = null;
+  const upR = lW && rW && lW.y < midY + sw * RADI_UP && rW.y < midY + sw * RADI_UP;
+  if (lW && rW && L.span > RADI_SPAN && upR) pose = 'radiation';
+  else {
+    if (L.depth > (L.pose === 'convection' ? CONV_OFF : CONV_ON)) pose = 'convection';
+    else if (lW && rW && L.span < COND_SPAN &&
+             Math.abs(lW.y - L.chest) < torso * COND_BAND && Math.abs(rW.y - L.chest) < torso * COND_BAND &&
+             L.motion > (L.pose === 'conduction' ? COND_SPD * .6 : COND_SPD)) pose = 'conduction';
+  }
+  if (pose !== L.pose) { L.pose = pose; L.poseSince = now; }
+}
+
+/* ---------- 그리기 도우미 ---------- */
+function roundRect(x, y, w, h, r) {
+  ctx.beginPath(); ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+const FONT = (s, w) => `${w || 900} ${s}px -apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif`;
+const isFar = () => document.documentElement.classList.contains('far');
+function fitFont(text, maxW, want) {
+  let fs = want;
+  ctx.font = FONT(fs);
+  const w = ctx.measureText(text).width;
+  if (w > maxW) fs = Math.max(9, fs * maxW / w);
+  ctx.font = FONT(fs);
+  return fs;
+}
+/* 카드 문구: 한 줄에 들어가면 그대로, 아니면 가운데에서 두 줄로 */
+function fitCardText(text, maxW, want) {
+  let fs = want;
+  ctx.font = FONT(fs);
+  if (ctx.measureText(text).width <= maxW) return [text];
+  const words = text.split(' ');
+  if (words.length >= 2) {
+    let best = null;
+    for (let i = 1; i < words.length; i++) {
+      const a = words.slice(0, i).join(' '), b = words.slice(i).join(' ');
+      const m = Math.max(ctx.measureText(a).width, ctx.measureText(b).width);
+      if (!best || m < best.m) best = {a, b, m};
+    }
+    if (best && best.m <= maxW) return [best.a, best.b];
+  }
+  const mid = Math.ceil(text.length / 2);
+  const a = text.slice(0, mid), b = text.slice(mid);
+  const m = Math.max(ctx.measureText(a).width, ctx.measureText(b).width);
+  if (m > maxW) { fs = Math.max(10.5, fs * maxW / m); ctx.font = FONT(fs); }
+  return [a, b];
+}
+
+/* ---------- 그리기: 내 몸 ---------- */
+function drawBodyHint() {
+  if (!L.ok) return;
+  const dim = g.wave === 2;
+  const lS = sm[LS], rS = sm[RS], lW = sm[LW], rW = sm[RW], lE = sm[LE], rE = sm[RE];
+  const col = L.pose ? CAT[L.pose].col : 'rgba(226,232,240,.85)';
+  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.globalAlpha = dim ? .42 : 1;
+  ctx.strokeStyle = 'rgba(56,189,248,.5)'; ctx.lineWidth = Math.max(3, L.sw * .045);
+  ctx.beginPath(); ctx.moveTo(lS.x, lS.y); ctx.lineTo(rS.x, rS.y); ctx.stroke();
+  ctx.strokeStyle = col; ctx.lineWidth = Math.max(3, L.sw * (dim ? .032 : .05));
+  [[lS, lE, lW], [rS, rE, rW]].forEach(a => {
+    const [s, e, w] = a; if (!w) return;
+    ctx.beginPath(); ctx.moveTo(s.x, s.y);
+    if (e) ctx.lineTo(e.x, e.y);
+    ctx.lineTo(w.x, w.y); ctx.stroke();
+  });
+  if (dim) ctx.globalAlpha = .9;
+  [lW, rW].forEach(w => {
+    if (!w) return;
+    ctx.fillStyle = col; ctx.shadowColor = col; ctx.shadowBlur = 14;
+    ctx.beginPath(); ctx.arc(w.x, w.y, Math.max(6, L.sw * (dim ? .05 : .075)), 0, 7); ctx.fill();
+    ctx.shadowBlur = 0;
+  });
+  ctx.restore();
+}
+
+/* ---------- 그리기: 전도·대류·복사 포즈 안내 띠 ---------- */
+function drawPoseStrip(o) {
+  const total = Math.min(o.W - 16, 470);
+  const gap = 6, cw = (total - gap * 2) / 3, ch = o.stripH, x0 = (o.W - total) / 2;
+  CATS.forEach((k, i) => {
+    const c = CAT[k], x = x0 + i * (cw + gap), on = L.pose === k;
+    ctx.save();
+    roundRect(x, o.stripTop, cw, ch, 10);
+    ctx.fillStyle = on ? 'rgba(10,22,38,.94)' : 'rgba(8,14,26,.70)';
+    ctx.fill();
+    if (on) { ctx.shadowColor = c.col; ctx.shadowBlur = 16; }
+    ctx.strokeStyle = on ? c.col : 'rgba(148,163,184,.32)';
+    ctx.lineWidth = on ? 2.6 : 1.5;
+    roundRect(x, o.stripTop, cw, ch, 10); ctx.stroke();
+    ctx.restore();
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = on ? '#fff' : '#b9c6d6';
+    const nf = fitFont(c.name, cw - 10, Math.min(cw * .27, ch * .40));
+    ctx.font = FONT(nf);
+    ctx.fillText(c.name, x + cw / 2, o.stripTop + ch * .34);
+    ctx.fillStyle = on ? c.col : 'rgba(148,163,184,.85)';
+    const sf = fitFont(c.short, cw - 8, Math.min(cw * .20, ch * .27));
+    ctx.font = FONT(sf);
+    ctx.fillText(c.short, x + cw / 2, o.stripTop + ch * .74);
+  });
+  ctx.textBaseline = 'alphabetic';
+}
+
+/* ---------- 그리기: 상황 카드 (1~2웨이브) ---------- */
+function drawSituationCard(o) {
+  const c = g.card;
+  if (!c) return;
+  const w = Math.min(o.W * .82, 380), h = clamp(o.H * .145, 88, 132);
+  const x = c.x, y = c.y;
+  const col = c.prac && c.cat ? CAT[c.cat].col : '#fb7185';
+  ctx.save();
+  ctx.globalAlpha = c.a == null ? 1 : c.a;
+  ctx.shadowColor = col; ctx.shadowBlur = c.dead ? 0 : 18;
+  roundRect(x - w / 2, y - h / 2, w, h, 16);
+  ctx.fillStyle = c.dead ? 'rgba(40,10,18,.94)' : 'rgba(9,17,30,.95)'; ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.stroke();
+  /* 위쪽 이름표 */
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = col; ctx.font = FONT(clamp(w * .035, 9.5, 14));
+  ctx.fillText(c.prac && c.cat ? `연습 · 정답은 ${CAT[c.cat].name}` : '열전달 상황 · 어떤 열전달일까요?', x, y - h / 2 + 17);
+  /* 상황 문구 */
+  const maxW = w - 22;
+  let fs = clamp(w * .085, 14, 30);
+  const lines = fitCardText(c.sit, maxW, fs);
+  ctx.font = FONT(fs);
+  let mw = 0; lines.forEach(t => mw = Math.max(mw, ctx.measureText(t).width));
+  if (mw > maxW) { fs = Math.max(11, fs * maxW / mw); ctx.font = FONT(fs); }
+  ctx.fillStyle = c.dead ? '#ffd6dd' : '#ffffff';
+  const lh = fs * 1.08, baseY = y + 4 - (lines.length - 1) * lh / 2;
+  lines.forEach((ln, i) => ctx.fillText(ln, x, baseY + i * lh));
+  /* 아래쪽: 맞히면 무엇을 해야 하는지 */
+  if (!c.dead) {
+    ctx.fillStyle = 'rgba(226,232,240,.62)';
+    ctx.font = FONT(clamp(w * .032, 8.5, 12));
+    ctx.fillText('포즈를 취해 카드를 받아 내세요', x, y + h / 2 - 13);
+  }
+  ctx.textBaseline = 'alphabetic';
+  ctx.restore();
+}
+
+/* ---------- 그리기: 열평형 온도계 (3웨이브) ---------- */
+function thermoLevel(temp) { return clamp(temp / 100, 0, 1); }
+function drawThermo(o) {
+  const E = g.eq;
+  const th = E.th, tc = E.tc;
+  const tw = clamp(Math.min(o.W, o.H) * .085, 26, 76);
+  const top = o.thermoTop, H2 = o.thermoH;
+  const bulbR = tw * .78;
+  const barTop = top + bulbR * .2;
+  const barH = H2 - bulbR * 2.2;
+  const hotX = o.W * .245, coldX = o.W * .755;
+  const diff = Math.abs(th - tc);
+  const near = diff <= EQ_GAP + 4;
+
+  function one(cx, temp, label, col, sub) {
+    const lv = thermoLevel(temp);
+    const numFs = clamp(o.W * .085, 17, 40);
+    const subFs = clamp(o.W * .028, 8.5, 13);
+    const numY = barTop + barH + bulbR * 2.0;
+    const subY = numY + numFs * .95;
+    /* 뒤에 어두운 판 — 밝은 교실 영상에서도 숫자가 잘 보이게 (숫자 폭에 맞춤) */
+    ctx.save();
+    ctx.font = FONT(numFs);
+    const numW = ctx.measureText(`${Math.round(temp)}°C`).width;
+    const pw = Math.max(tw + 52, numW + 34);
+    const pTop = top - 32, pBot = subY + subFs / 2 + 14;
+    roundRect(cx - pw / 2, pTop, pw, pBot - pTop, 16);
+    ctx.fillStyle = 'rgba(6,11,22,.68)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(148,163,184,.22)'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.restore();
+    ctx.save();
+    /* 유리관 */
+    const bx = cx - tw / 2;
+    roundRect(bx, barTop, tw, barH, tw / 2);
+    ctx.fillStyle = 'rgba(8,16,28,.78)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(203,213,225,.55)'; ctx.lineWidth = 2; ctx.stroke();
+    /* 눈금 */
+    if (temp != null) {
+      ctx.strokeStyle = 'rgba(148,163,184,.35)'; ctx.lineWidth = 1;
+      for (let t = 0; t <= 100; t += 20) {
+        const yy = barTop + barH * (1 - t / 100);
+        ctx.beginPath(); ctx.moveTo(bx + tw, yy); ctx.lineTo(bx + tw + (t % 40 === 0 ? 9 : 5), yy); ctx.stroke();
+      }
+    }
+    ctx.restore();
+    /* 수은 */
+    const mh = barH * lv;
+    ctx.save();
+    ctx.shadowColor = col; ctx.shadowBlur = 14;
+    ctx.fillStyle = col;
+    roundRect(cx - tw * .3, barTop + barH - mh, tw * .6, Math.max(mh, tw * .35), tw * .3);
+    ctx.fill();
+    ctx.beginPath(); ctx.arc(cx, barTop + barH + bulbR * .55, bulbR * .82, 0, 7); ctx.fill();
+    ctx.restore();
+    /* 열평형 목표 띠 (48.5~51.5°C) */
+    const y0 = barTop + barH * (1 - 51.5 / 100), y1 = barTop + barH * (1 - 48.5 / 100);
+    ctx.save();
+    ctx.fillStyle = 'rgba(107,241,120,.16)'; ctx.fillRect(bx - 4, y0, tw + 8, y1 - y0);
+    ctx.strokeStyle = 'rgba(107,241,120,.75)'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(bx - 6, (y0 + y1) / 2); ctx.lineTo(bx + tw + 6, (y0 + y1) / 2); ctx.stroke();
+    ctx.restore();
+    /* 이름 · 온도 */
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#e2e8f0'; ctx.font = FONT(clamp(o.W * .030, 9.5, 15));
+    ctx.fillText(label, cx, top - 16);
+    ctx.font = FONT(numFs);
+    ctx.fillStyle = col;
+    ctx.fillText(`${Math.round(temp)}°C`, cx, numY);
+    if (sub) {
+      ctx.font = FONT(subFs);
+      ctx.fillStyle = 'rgba(148,163,184,.9)';
+      ctx.fillText(sub, cx, subY);
+    }
+    ctx.textBaseline = 'alphabetic';
+  }
+  one(hotX, th, E.flow > 0 ? '뜨거운 물체 →' : '뜨거운 물체', '#fb7185', '열을 내놓아요');
+  one(coldX, tc, E.flow > 0 ? '← 차가운 물체' : '차가운 물체', '#38bdf8', '열을 받아요');
+
+  /* 가운데: 열 흐름 화살표 + 온도 차이 (어두운 알약 바탕) */
+  const midX = o.W / 2, midY = o.thermoTop + o.thermoH * .40;
+  const live = Math.abs(E.flow) > .05;
+  const arrFs = clamp(o.W * .075, 15, 34);
+  const diffFs = clamp(o.W * .036, 10, 17);
+  const dtxt = diff <= EQ_GAP ? '열평형!' : `차이 ${Math.round(diff)}°C`;
+  ctx.save();
+  ctx.font = FONT(diffFs);
+  const pillW = Math.max(ctx.measureText(dtxt).width, arrFs * 1.7) + 28;
+  const pillH = arrFs + diffFs + 24;
+  roundRect(midX - pillW / 2, midY - pillH / 2 - 6, pillW, pillH, 16);
+  ctx.fillStyle = 'rgba(6,11,22,.74)'; ctx.fill();
+  ctx.strokeStyle = diff <= EQ_GAP ? 'rgba(107,241,120,.75)' : 'rgba(148,163,184,.3)';
+  ctx.lineWidth = 1.8; ctx.stroke();
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = FONT(arrFs);
+  ctx.fillStyle = live ? (E.flow > 0 ? '#ffd23f' : '#ff4d6d') : 'rgba(148,163,184,.55)';
+  ctx.fillText(E.flow < 0 ? '←' : '→', midX, midY - diffFs * .35);
+  ctx.font = FONT(diffFs);
+  ctx.fillStyle = near ? '#6bf178' : '#cbd5e1';
+  ctx.fillText(dtxt, midX, midY + arrFs * .62);
+  ctx.textBaseline = 'alphabetic';
+  ctx.restore();
+
+  /* 열이 흐르는 알갱이 */
+  if (live) {
+    const n = 5;
+    for (let i = 0; i < n; i++) {
+      const k = ((performance.now() / 700) + i / n) % 1;
+      const px = hotX + tw + (coldX - hotX - tw * 2) * (E.flow > 0 ? k : 1 - k);
+      const py = midY - 6 + Math.sin(k * 6.28 + i) * 7;
+      ctx.fillStyle = 'rgba(255,210,63,' + (.25 + .6 * Math.sin(k * Math.PI)) + ')';
+      ctx.beginPath(); ctx.arc(px, py, Math.max(3, o.W * .009), 0, 7); ctx.fill();
+    }
+  }
+  /* 멈춰서 유지하기 게이지 */
+  if (diff <= EQ_GAP) {
+    const r = clamp(Math.min(o.W, o.H) * .085, 26, 52);
+    const cy = midY + arrFs * 2.1;
+    const k = clamp(E.holdT / EQ_HOLD, 0, 1);
+    ctx.save();
+    ctx.strokeStyle = 'rgba(148,163,184,.35)'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.arc(midX, cy, r, 0, 7); ctx.stroke();
+    ctx.strokeStyle = '#6bf178'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(midX, cy, r, -Math.PI / 2, -Math.PI / 2 + 6.283 * k); ctx.stroke();
+    ctx.fillStyle = '#eaf6ff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = FONT(clamp(r * .42, 9, 16));
+    ctx.fillText('멈춰!', midX, cy);
+    ctx.textBaseline = 'alphabetic';
+    ctx.restore();
+  }
+}
+
+/* ---------- 그리기: 효과 ---------- */
+function drawFx() {
+  for (const f of g.fx) {
+    const k = f.t / f.life, a = Math.max(0, 1 - k);
+    ctx.save(); ctx.globalAlpha = a;
+    if (f.type === 'ring') {
+      ctx.strokeStyle = f.col; ctx.lineWidth = 3 + 5 * a;
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.r0 + (f.r1 - f.r0) * k, 0, Math.PI * 2); ctx.stroke();
+    } else if (f.type === 'spark') {
+      ctx.strokeStyle = f.col; ctx.lineWidth = 3;
+      for (let i = 0; i < f.n; i++) {
+        const ang = f.a0 + i / f.n * Math.PI * 2, d0 = f.r0 + (f.r1 - f.r0) * k;
+        ctx.beginPath(); ctx.moveTo(f.x + Math.cos(ang) * d0, f.y + Math.sin(ang) * d0);
+        ctx.lineTo(f.x + Math.cos(ang) * (d0 + 10 * a), f.y + Math.sin(ang) * (d0 + 10 * a)); ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+}
+function drawPops() {
+  for (const p of g.pops) {
+    const k = p.t / .95, a = Math.max(0, 1 - k), y = p.y - p.t * 50;
+    ctx.save(); ctx.globalAlpha = a;
+    ctx.font = FONT(Math.round((p.size || 20) * (isFar() ? 1.25 : 1) * prof.ui));
+    ctx.textAlign = 'center';
+    ctx.lineWidth = 5; ctx.strokeStyle = '#05071a'; ctx.strokeText(p.txt, p.x, y);
+    ctx.fillStyle = p.col; ctx.fillText(p.txt, p.x, y);
+    ctx.restore();
+  }
+}
+
+function drawFrame() {
+  ctx.setTransform(D, 0, 0, D, 0, 0);
+  if (screen === 'game') {
+    const wave3 = g.wave === 2 && g.state !== 'over';
+    if (wave3) { ctx.fillStyle = 'rgba(4,8,16,.34)'; ctx.fillRect(0, 0, LO.W, LO.H); }
+    drawBodyHint();
+    if (wave3) drawThermo(LO);
+    const sh = g.shake > 0 ? g.shake * 9 : 0;
+    ctx.save();
+    if (sh) ctx.translate(rand(-sh, sh), rand(-sh, sh));
+    if (!wave3) drawSituationCard(LO);
+    drawFx(); drawPops();
+    ctx.restore();
+    if (!wave3) drawPoseStrip(LO);
+  } else if (screen === 'calib') {
+    ctx.save();
+    const top = Math.max(($('#readyBar') || {getBoundingClientRect: () => ({bottom: 0})}).getBoundingClientRect().bottom + 10, 100);
+    ctx.strokeStyle = 'rgba(148,163,184,.35)'; ctx.lineWidth = 2; ctx.setLineDash([8, 8]);
+    ctx.beginPath(); ctx.moveTo(0, top); ctx.lineTo(innerWidth, top); ctx.stroke(); ctx.setLineDash([]);
+    const lS = sm[LS], rS = sm[RS], lW = sm[LW], rW = sm[RW];
+    if (lS && rS) {
+      ctx.strokeStyle = 'rgba(56,189,248,.7)'; ctx.lineWidth = Math.max(5, L.sw * .06); ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(lS.x, lS.y); ctx.lineTo(rS.x, rS.y); ctx.stroke();
+      ctx.fillStyle = '#3fd6ff';
+      [lS, rS].forEach(s => { ctx.beginPath(); ctx.arc(s.x, s.y, 7, 0, 7); ctx.fill(); });
+      [lW, rW].forEach(w => { if (!w) return; ctx.beginPath(); ctx.arc(w.x, w.y, 6, 0, 7); ctx.fill(); });
+    }
+    ctx.restore();
+  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+}
+
+/* ---------- 루프 ---------- */
+function frame(now, my) {
+  if (my !== loopId || !running) return;
+  const dt = Math.min(.05, (now - lastNow) / 1000); lastNow = now;
+  if (landmarker && video.readyState >= 2 && video.currentTime !== lastVT) {
+    lastVT = video.currentTime;
+    try { poses = landmarker.detectForVideo(video, now).landmarks || []; } catch (e) {}
+  }
+  resize();
+  drawVideo();
+  updateBody(dt);
+  LO = layout();
+  if (screen === 'calib') calibTick(now);
+  else if (screen === 'game') gameTick(dt);
+  drawFrame();
+  requestAnimationFrame(t => frame(t, my));
+}
+
+/* ---------- 카메라 준비 ---------- */
+async function openCalib() {
+  show('calib');
+  $('#readyMsg').textContent = '카메라와 몸 인식을 준비하고 있어요…';
+  cdOn = false; readySince = 0;
+  L.sum = 0; L.n = 0; L.base = null; L.centerT = 0;
+  try { await ensureCamera(); await ensureModel(); }
+  catch (e) {
+    toast('카메라를 켤 수 없어요. 카메라 권한을 허용했는지 확인해 주세요.');
+    stopCam(); show('start'); showRecord(); return;
+  }
+  if (!running) startLoop();
+}
+function calibTick(now) {
+  const msg = $('#readyMsg');
+  if (cdOn) {
+    const left = Math.ceil((cdEnd - now) / 1000);
+    if (left <= 0) { cdOn = false; startGame(); return; }
+    msg.textContent = `좋아요! ${left}초 뒤에 시작해요`;
+    return;
+  }
+  if (!L.ok) { msg.textContent = '카메라에 상반신이 보이도록 서 주세요'; readySince = 0; return; }
+  if (!readySince) readySince = now;
+  if (now - readySince > 1100) {
+    cdOn = true; cdEnd = now + 4000;
+    msg.textContent = '좋아요! 4초 뒤에 시작해요';
+  } else {
+    msg.textContent = '그대로 있어 주세요 (두 팔이 보이게)';
+  }
+}
+
+/* ---------- HUD ---------- */
+const TUTO = 'heat';
+const HEART = '<svg viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11a4.6 4.6 0 0 1 8-3 4.6 4.6 0 0 1 8 3c0 5.8-8 11-8 11z" fill="COL" stroke="#05071a" stroke-width="1.4"/></svg>';
+function paintHUD() {
+  let h = ''; for (let i = 0; i < LIVES; i++) h += HEART.replace('COL', i < g.lives ? '#ff4d6d' : '#3a4256');
+  $('#hHearts').innerHTML = h;
+  $('#hScore').textContent = g.score;
+  $('#hCombo').textContent = '×' + g.combo;
+  $('#hCombo').classList.toggle('on', g.combo >= 3);
+  const wi = Math.max(0, g.wave);
+  $('#hWave').textContent = (wi + 1) + '/' + WAVES.length;
+  $('#tFill').style.width = clamp(g.time / GAME_S * 100, 0, 100) + '%';
+  $('#tSec').textContent = Math.ceil(g.time);
+  if (wi < 2) {
+    $('#misTitle').textContent = '전도·대류·복사 포즈';
+    $('#misSub').textContent = '내려오는 카드에 맞는 자세를 취해요';
+  } else {
+    const E = g.eq;
+    $('#misTitle').textContent = '열평형 맞추기';
+    const diff = Math.abs(E.th - E.tc);
+    $('#misSub').textContent = diff <= EQ_GAP ? '지금! 손을 멈추고 0.6초 유지해요' : '손으로 열을 뜨거운 → 차가운 쪽으로 밀어요';
+  }
+}
+
+/* ---------- 시작 ---------- */
+function startGame() {
+  $('#game').classList.remove('over');
+  $('#hud').style.display = '';
+  if (!Tutorial.needs(TUTO)) { startRealGame(); return; }
+  show('game'); g = newGame(); g.wave = 0; paintHUD(); paintFit(); paintSound(); paintVoice(); paintFull();
+  Tutorial.show({
+    title: '열전달 릴레이 · 연습',
+    steps: [
+      {demo: 'heatConduction', name: '전도 — 손 흔들기', text: '고체 속에서 열은 진동으로 전달돼요. 양손을 가슴 높이에 모아 빠르게 흔들어요'},
+      {demo: 'heatConvection', name: '대류 — 스쿼트', text: '액체·기체가 순환해요. 스쿼트처럼 위아래로 크게 움직여요'},
+      {demo: 'heatRadiation', name: '복사 — 팔 벌리기', text: '물질 없이 바로 전달돼요. 양팔을 활짝 벌려 잠깐 유지해요'},
+      {demo: 'heatBalance', name: '열평형 — 온도 맞추기', text: '뜨거운 물체의 열을 차가운 쪽으로 밀어 넘기고, 두 온도가 같아지면 손을 멈춰요'}
+    ],
+    onGo: startPractice,
+    onSkip: () => { Tutorial.done(TUTO); startRealGame(); }
+  });
+}
+
+/* ---------- 연습 모드 (하트가 줄지 않고, 정답을 알려 줌) ---------- */
+function startPractice() {
+  g = newGame();
+  g.state = 'prac';
+  g.wave = 0;
+  $('#game').classList.remove('over');
+  $('#hud').style.display = '';
+  g.prac = {need:2, ok:0, cat:null, wait:.6};
+  paintHUD();
+  Tutorial.skip(() => { g.state = 'idle'; g.card = null; Tutorial.done(TUTO); startRealGame(); });
+  banner('연습이에요! 하트는 줄지 않아요', 2200);
+  GS.say('연습이에요! 카드에 맞는 자세를 취해 봐요');
+  pracProg();
+}
+function pracProg() {
+  const P = g.prac;
+  Tutorial.prog(`포즈 성공 ${Math.min(P.ok, P.need)}/${P.need}`);
+}
+function pracNext() {
+  const P = g.prac;
+  g.card = null; P.wait = .9; g.hold = 0; g.wrong = 0;
+  pracProg();
+  if (P.ok >= P.need) {
+    g.state = 'ask';
+    Tutorial.ask({
+      onGo: () => { Tutorial.done(TUTO); Tutorial.unskip(); startRealGame(); },
+      onMore: () => { g.state = 'prac'; P.ok = 0; P.wait = .6; pracProg(); }
+    });
+  }
+}
+function practiceTick(dt) {
+  const P = g.prac;
+  g.lives = LIVES; g.time = GAME_S;
+  if (!g.card) {
+    P.wait -= dt;
+    if (P.wait <= 0) {
+      P.cat = P.ok === 0 ? 'convection' : (P.ok === 1 ? 'radiation' : 'conduction');
+      spawnCard(P.cat);
+      banner(`${CAT[P.cat].name} — ${CAT[P.cat].how}`, 3600);
+    }
+    paintHUD();
+    return;
+  }
+  holdTick(dt, true);
+  paintHUD();
+}
+
+/* ---------- 진짜 게임 ---------- */
+function startRealGame() {
+  Tutorial.unskip();
+  show('game');
+  $('#game').classList.remove('over');
+  $('#hud').style.display = '';
+  g = newGame();
+  g.state = 'play';
+  setWave(0, true);
+  paintHUD(); paintFit(); paintSound(); paintVoice(); paintFull();
+  banner('WAVE 1 · 전도·대류·복사', 2200);
+  GS.say('시작! 내려오는 카드에 맞는 포즈를 취해요', {gap: 4000});
+  playMusic(0);
+}
+function setWave(i, silent) {
+  const prev = g.wave;
+  g.wave = i;
+  g.card = null; g.hold = 0; g.wrong = 0;
+  if (i === 2 && prev < 2) {
+    g.eq = {th:80, tc:20, holdT:0, done:false, warnAt:0, hintAt:0, flow:0};
+    banner('WAVE 3 · 열평형 맞추기', 2600);
+    GS.say('마지막! 80도와 20도, 손으로 열을 밀어 같은 온도로 만들어요', {gap: 5000});
+  } else if (i === 1 && prev < 1) {
+    banner('WAVE 2 · 더 빨라져요!', 2200);
+    GS.say('빨라졌어요! 포즈를 계속 맞춰요', {gap: 3500});
+  } else if (!silent) {
+    banner(WAVES[i] ? WAVES[i].name : '', 2200);
+  }
+  if (i === 0 && !silent) GS.stage();
+  playMusic(i);
+  paintHUD();
+}
+function playMusic(i) { if (soundOn) GS.music('heat', clamp(i, 0, 2)); }
+
+function flashWarn(ok) {
+  const el = $('#warnFlash');
+  el.classList.toggle('ok', !!ok);
+  el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+  clearTimeout(warnT); warnT = setTimeout(() => el.classList.remove('on'), 340);
+}
+function pop(x, y, txt, col, size) { g.pops.push({x, y, t: 0, txt, col: col || '#6bf178', size: size || 22}); }
+function ring(x, y, r0, r1, col, life) { g.fx.push({type:'ring', x, y, r0, r1, col: col || '#ffd23f', t: 0, life: life || .5}); }
+function sparks(x, y, col) { g.fx.push({type:'spark', x, y, r0: 6, r1: 44, n: 10, a0: .3, col: col || '#ffd23f', t: 0, life: .45}); }
+function comboPoints() { return Math.min(Math.max(g.combo - 1, 0), 8) * COMBO_PTS; }
+function say(txt) { const el = $('#srZone'); if (el && el.textContent !== txt) el.textContent = txt; }
+
+function loseHeart(msg, x, y) {
+  if (g.state !== 'play') return;
+  const now = performance.now();
+  g.combo = 0;
+  if (now < g.inv || now - lastHeartAt < HEART_GAP_MS) { paintHUD(); return; }
+  g.inv = now + INV_MS; lastHeartAt = now;
+  g.lives--; g.shake = .8;
+  flashWarn(false); GS.fail(); GS.say(msg, {gap: 2500});
+  banner(msg, 1900);
+  const hh = $('#hHearts');
+  if (hh) { hh.classList.remove('lost'); void hh.offsetWidth; hh.classList.add('lost'); }
+  paintHUD();
+  if (g.lives <= 0) finishGame(false);
+}
+
+/* ---------- 카드 (1~2웨이브) ---------- */
+function spawnCard(forcedCat) {
+  const now = performance.now();
+  const cat = forcedCat || pick(CATS);
+  const sit = pick(CARDS[cat]);
+  const cfg = WAVES[Math.max(0, g.wave)] || WAVES[0];
+  const fallT = (g.state === 'prac' ? 4.6 : cfg.fall) * prof.spd;
+  g.card = {cat, sit, x: LO.W / 2, y: LO.cardStart, vy: (LO.cardEnd - LO.cardStart) / Math.max(1.4, fallT),
+            age: 0, a: 0, dead: 0, deadT: 0, prac: g.state === 'prac'};
+  g.hold = 0; g.wrong = 0;
+  g.nextAt = now;
+  if (g.state === 'prac') GS.say(`이번엔 ${CAT[cat].name}`);
+}
+function holdTick(dt, prac) {
+  const c = g.card; if (!c || c.dead) return;
+  const need = (g.wave >= 1 && !prac) ? HOLD_OK_2 : HOLD_OK;
+  if (L.pose === c.cat) {
+    g.hold += dt; g.wrong = Math.max(0, g.wrong - dt * 1.6);
+    if (g.hold >= need) successCard();
+  } else {
+    g.hold = Math.max(0, g.hold - dt * 2.2);
+    if (L.pose) {
+      g.wrong += dt;
+      if (!prac && g.wrong >= WRONG_HOLD) {
+        g.wrong = 0; g.hold = 0;
+        loseHeart(`다른 자세예요 — 이건 ${CAT[c.cat].name}, ${CAT[c.cat].how}`, c.x, Math.min(c.y + 110, LO.cardEnd - 6));
+      }
+    } else g.wrong = Math.max(0, g.wrong - dt * 1.4);
+  }
+}
+function successCard() {
+  const c = g.card; if (!c || c.dead) return;
+  c.dead = 1; c.deadT = 0;
+  const cat = CAT[c.cat];
+  if (g.state === 'prac') {
+    g.prac.ok++;
+    ring(c.x, c.y, 14, 110, cat.col);
+    sparks(c.x, c.y, cat.col);
+    pop(c.x, c.y - 20, '좋아요!', '#6bf178', 22);
+    GS.success(2);
+    pracNext();
+    return;
+  }
+  g.ok++; g.combo++; g.bestCombo = Math.max(g.bestCombo, g.combo);
+  const pts = PTS_OK + comboPoints();
+  g.score += pts;
+  if (TEST) g.log.push({t: Math.round(g.elapsed * 10) / 10, res: 'ok', cat: c.cat, sit: c.sit});
+  ring(c.x, c.y, 16, 150, cat.col);
+  sparks(c.x, c.y, cat.col);
+  pop(c.x, c.y - 16, `${cat.name}! +${pts}` + (g.combo >= 2 ? ` ×${g.combo}` : ''), '#6bf178', 24);
+  flashWarn(true);
+  GS.success(Math.min(g.combo, 8));
+  say(`${cat.name} 성공`);
+  if (g.combo === 5 || g.combo === 10) { GS.say(`${g.combo}콤보!`, {gap: 2000}); }
+  g.card = null;
+  g.hold = 0; g.wrong = 0;
+  g.nextAt = performance.now() + CARD_GAP * 1000;
+  paintHUD();
+}
+function missCard() {
+  const c = g.card; if (!c || c.dead) return;
+  c.dead = 1; c.deadT = 0;
+  if (g.state === 'prac') { g.card = null; g.prac.wait = 1.1; return; }
+  g.bad++;
+  const cat = CAT[c.cat];
+  if (g.badHints.indexOf(MISS_HINT[c.cat]) < 0) g.badHints.push(MISS_HINT[c.cat]);
+  if (TEST) g.log.push({t: Math.round(g.elapsed * 10) / 10, res: 'miss', cat: c.cat, sit: c.sit});
+  pop(c.x, c.y, `정답은 ${cat.name}!`, cat.col, 22);
+  loseHeart(`놓쳤어요 — ${cat.name}! ${cat.how}`, c.x, c.y - 24);
+  g.card = null;
+  g.hold = 0; g.wrong = 0;
+  g.nextAt = performance.now() + CARD_GAP * 1000;
+  paintHUD();
+}
+function updateCard(dt) {
+  const c = g.card; if (!c) return;
+  if (c.dead) { c.deadT += dt; c.a = Math.max(0, 1 - c.deadT / .4); return; }
+  c.age += dt; c.a = Math.min(1, c.a + dt * 6);
+  c.y += c.vy * dt;
+  if (c.y >= LO.cardEnd) missCard();
+}
+
+/* ---------- 3웨이브: 열평형 ---------- */
+function wave3Tick(dt) {
+  const E = g.eq;
+  if (E.done) { E.flow *= .8; return; }
+  /* 손의 좌우 움직임으로 열을 민다 (최근 속도를 부드럽게 쓴 값) */
+  const vx = L.vxd || 0;
+  const sw = Math.max(30, L.sw);
+  const push = vx > PUSH_V, back = vx < -PUSH_V;
+  E.flow = push ? 1 : (back ? -1 : E.flow * .82);
+  let moved = 0;
+  if (push) moved = Math.min(HEAT_RATE * dt, Math.max(0, (100 - E.tc)));
+  else if (back && E.tc > E.th) moved = -Math.min(HEAT_RATE * .8 * dt, Math.max(0, (100 - E.th)));
+  if (moved) {
+    E.th = clamp(E.th - moved, 0, 100);
+    E.tc = clamp(E.tc + moved, 0, 100);
+    E.holdT = 0;
+  }
+  const diff = E.th - E.tc;                /* +면 뜨거운 쪽이 아직 뜨거움 */
+  const now = performance.now();
+  if (diff < -1 && now - E.warnAt > 2600) {   /* 지나치게 밀어 온도가 뒤집힘 */
+    E.warnAt = now;
+    banner('역전! 너무 밀었어요 — 거꾸로 밀어 되돌려요', 2400);
+    GS.say('역전! 너무 밀었어요. 거꾸로 밀어 되돌려요', {gap: 3000});
+    flashWarn(false);
+  } else if (diff >= -1 && Math.abs(diff) <= EQ_GAP) {
+    const still = Math.abs(vx) < PUSH_V * .55;
+    E.holdT = still ? E.holdT + dt : Math.max(0, E.holdT - dt * 2);
+    if (now - E.hintAt > 4000) {
+      E.hintAt = now;
+      banner('지금! 손을 멈추고 0.6초 유지!', 1800);
+      GS.say('지금이에요! 손을 멈춰요', {gap: 2500});
+    }
+    if (E.holdT >= EQ_HOLD) {
+      E.done = true;
+      g.score += 800 + Math.round(g.time * 15);
+      if (TEST) g.log.push({t: Math.round(g.elapsed * 10) / 10, res: 'eq', th: E.th, tc: E.tc});
+      banner('열평형 성공! 두 물체가 같은 온도가 됐어요', 2600);
+      GS.win(); GS.say('열평형 성공! 두 물체가 같은 온도가 되었어요', {gap: 4000});
+      ring(LO.W / 2, LO.thermoTop + LO.thermoH * .4, 20, Math.max(LO.W, LO.H) * .5, '#6bf178', .9);
+      sparks(LO.W / 2, LO.thermoTop + LO.thermoH * .4, '#6bf178');
+      setTimeout(() => { if (g.state === 'play') finishGame(true); }, 1300);
+    }
+  } else {
+    E.holdT = Math.max(0, E.holdT - dt * 2);
+  }
+  paintHUD();
+}
+
+/* ---------- 틱 ---------- */
+function gameTick(dt) {
+  if (g.state === 'play') {
+    g.elapsed += dt;
+    g.time = Math.max(0, GAME_S - g.elapsed);
+    const wi = WAVES.reduce((acc, w, i) => g.elapsed >= w.at ? i : acc, 0);
+    if (wi !== g.wave) setWave(wi);
+    if (g.wave < 2) {
+      updateCard(dt);
+      if (!g.card && performance.now() >= g.nextAt) spawnCard();
+      holdTick(dt, false);
+    } else {
+      wave3Tick(dt);
+    }
+    if (g.time <= 0) finishGame(g.wave === 2 && g.eq.done);
+    paintHUD();
+  } else if (g.state === 'prac') {
+    practiceTick(dt);
+    updateCard(dt);
+    paintHUD();
+  } else {
+    updateCard(dt);
+  }
+  for (const p of g.pops) p.t += dt;
+  g.pops = g.pops.filter(p => p.t < .95);
+  for (const f of g.fx) f.t += dt;
+  g.fx = g.fx.filter(f => f.t < f.life);
+  g.shake = Math.max(0, g.shake - dt * 2.2);
+  if (g.state === 'play' && L.lost > 2 && performance.now() - lostHandAt > 5000) {
+    lostHandAt = performance.now();
+    toast('상반신이 화면에 보이게 해 주세요');
+  }
+}
+
+/* ---------- 일시정지 ---------- */
+function pauseGame() {
+  if (g.state !== 'play' && g.state !== 'prac') return;
+  g.prev = g.state; g.state = 'pause';
+  GS.stopMusic();
+  $('#pauseOverlay').classList.remove('hidden');
+}
+function resumeGame() {
+  if (g.state !== 'pause') return;
+  g.state = g.prev || 'play';
+  $('#pauseOverlay').classList.add('hidden');
+  if (g.state === 'play') playMusic(g.wave);
+}
+function quitGame() {
+  Tutorial.unskip(); GS.stopMusic();
+  g.state = 'idle'; g.card = null; g.fx = []; g.pops = [];
+  $('#pauseOverlay').classList.add('hidden');
+  $('#toast').classList.remove('show');
+  stopCam(); show('start'); showRecord();
+}
+
+/* ---------- 결과 ---------- */
+function gradeFor(score) {
+  if (score >= 2600) return '🔥 열전달 박사';
+  if (score >= 1700) return '열의 탐구자';
+  if (score >= 900) return '온도 관찰자';
+  return '새싹 실험가';
+}
+function finishGame(win) {
+  if (g.state === 'over') return;
+  g.state = 'over';
+  $('#game').classList.add('over');
+  GS.stopMusic();
+  const best = saveRecord(g.score);
+  if (!win || g.lives <= 0) GS.over();
+  setTimeout(() => GS.say(win ? '실험 성공! 전도·대류·복사와 열평형, 완벽해요' : '실험 종료! 다시 도전해 봐요'), 900);
+  $('#resTitle').textContent = win ? '실험 성공!' : '실험 종료!';
+  $('#resScore').textContent = g.score;
+  $('#grade').innerHTML = `<em>${gradeFor(g.score)}</em>` + (g.bad === 0 && g.wave === 2 && g.eq.done ? ' · 무결점 릴레이!' : '');
+  $('#resOk').textContent = g.ok;
+  $('#resBad').textContent = g.bad;
+  $('#resCombo').textContent = g.bestCombo;
+  $('#resBest').textContent = best;
+  $('#missLine').innerHTML = g.badHints.length
+    ? g.badHints.slice(0, 2).map(t => `<span class="seg">${t}</span>`).join(' · ')
+    : (g.wave === 2 && g.eq.done ? '<span class="seg">열평형까지 성공했어요!</span>' : '<span class="seg">모두 바르게 맞췄어요!</span>');
+  $('#hud').style.display = 'none';
+  $('#banner').classList.remove('show');
+  $('#toast').classList.remove('show');
+  stopCam();
+  g.fx = []; g.pops = []; g.card = null;
+  drawVideo();
+  $('#result').style.display = 'flex';
+}
+
+/* ---------- 버튼 ---------- */
+document.querySelectorAll('#devs .chip').forEach(b => b.onclick = () => applyDevice(b.dataset.d));
+$('#goBtn').onclick = openCalib;
+$('#calibBack').onclick = () => { stopCam(); show('start'); showRecord(); };
+$('#btnPause').onclick = pauseGame;
+$('#resumeBtn').onclick = resumeGame;
+$('#quitBtn').onclick = quitGame;
+$('#againBtn').onclick = () => { $('#result').style.display = 'none'; openCalib(); };
+$('#menuBtn').onclick = () => { $('#result').style.display = 'none'; stopCam(); show('start'); showRecord(); };
+$('#btnFit').onclick = () => {
+  fit = fit === 'contain' ? 'cover' : 'contain'; paintFit();
+  toast(fit === 'contain' ? '화면 전체가 다 보여요' : '화면을 꽉 채워서 크게 봐요');
+};
+['#btnFull', '#cFull', '#sFull'].forEach(s => $(s).onclick = toggleFull);
+['#btnSound', '#cSound', '#sSound'].forEach(s => $(s).onclick = toggleSound);
+$('#btnVoice').onclick = toggleVoice;
+document.addEventListener('visibilitychange', () => { if (document.hidden && screen === 'game') pauseGame(); });
+
+/* ---------- 효과음 ---------- */
+function sfxOk(n) {
+  const up = Math.min(n || 0, 9) * 40;
+  GS.tone({f: 520 + up, f2: 820 + up, dur: .13, type: 'triangle', vol: .28});
+  GS.tone({f: 1180 + up, dur: .15, type: 'sine', vol: .2, delay: .06});
+}
+
+/* ---------- 시작 ---------- */
+applyDevice(autoDevice());
+setIcon('#btnPause', 'pause', '멈춤');
+document.documentElement.style.setProperty('--ui', prof.ui);
+GS.setEnabled(soundOn);
+paintSound(); paintVoice(); paintFull(); paintFit();
+showRecord();
+LO = layout();
+paintHUD();
+
+/* 검증용(주소에 ?test=1 을 붙였을 때만 열림): 판정 값과 진행을 읽고, 테스트에서 화면을 건너뛰기 */
+if (TEST) {
+  window.__hr = {
+    pose: () => L.pose,
+    depth: () => Math.round(L.depth * 1000) / 1000,
+    span: () => Math.round(L.span * 1000) / 1000,
+    speed: () => Math.round(L.speed * 1000) / 1000,
+    motion: () => Math.round(L.motion * 1000) / 1000,
+    vxd: () => Math.round(L.vxd * 1000) / 1000,
+    state: () => g.state,
+    wave: () => g.wave,
+    score: () => g.score,
+    hearts: () => g.lives,
+    combo: () => g.combo,
+    card: () => g.card ? {cat: g.card.cat, sit: g.card.sit, y: Math.round(g.card.y), end: Math.round(LO.cardEnd)} : null,
+    hold: () => Math.round(g.hold * 100) / 100,
+    temps: () => ({th: Math.round(g.eq.th * 10) / 10, tc: Math.round(g.eq.tc * 10) / 10, hold: Math.round(g.eq.holdT * 100) / 100, done: g.eq.done}),
+    log: () => g.log,
+    layout: () => ({...LO}),
+    setWave: i => { g.elapsed = WAVES[i].at + .01; g.time = GAME_S - g.elapsed; setWave(i); },
+    setTemps: (th, tc) => { g.eq.th = th; g.eq.tc = tc; },
+    forceCard: k => { if (g.card) g.card = null; spawnCard(k); }
+  };
+}
+</script>
+</body>
+</html>
