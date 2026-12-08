@@ -149,10 +149,12 @@ h1 span{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.22e
 .hf[aria-pressed="true"] .ic{background:rgba(52,211,153,.20);border-color:rgba(52,211,153,.55)}
 .hf[aria-pressed="true"] .tx b{color:#d1fae5}
 .hf[disabled]{opacity:.65}
-#hfPip{position:fixed;left:12px;bottom:calc(12px + var(--sab));width:108px;height:81px;border-radius:12px;overflow:hidden;
-  border:1.5px solid rgba(52,211,153,.65);box-shadow:0 0 18px rgba(52,211,153,.28);background:#060911;z-index:7;display:none;pointer-events:none}
+#hfPip{position:fixed;left:-10px;top:-10px;width:1px;height:1px;opacity:.01;overflow:hidden;border:0;
+  box-shadow:none;background:transparent;z-index:-1;display:none;pointer-events:none}
+/* display:none 이면 일부 브라우저가 비디오 프레임 디코딩·MediaPipe 추적을 멈추므로
+   화면 밖 1px + opacity .01 로만 숨깁니다 (포즈 인식·게임 drawImage 는 그대로 동작). */
 #hfPip.on{display:block}
-#hfPip::after{content:"🖐️";position:absolute;right:3px;top:1px;font-size:11px;filter:drop-shadow(0 0 3px #000)}
+#hfPip::after{display:none}
 .hfnote{margin:10px 0 0;padding:10px 12px;border-radius:12px;border:1px dashed rgba(52,211,153,.45);background:rgba(52,211,153,.06);
   font-size:11.5px;line-height:1.6;color:#a7f3d0;word-break:keep-all;display:none}
 .hfnote.on{display:block}
@@ -261,7 +263,7 @@ body.hf-on #home svg{width:23px;height:23px}
 
     <p class="note"><b>NEW</b> 실험은 계속 늘어나요 · 오른쪽 아래 <b>전체화면</b>을 누르면 교실 TV에서도 크게 실험할 수 있어요<br>
       카메라 영상은 <b>기기 안에서만</b> 처리되고 어디에도 저장·전송되지 않아요</p>
-    <div class="foot"><span>EXP-101 · EXP-102 · EXP-103 · EXP-104 · EXP-108 · EXP-112 · EXP-201 · v1.7</span><span>ⓒ SCIENCE MOTION LAB</span></div>
+    <div class="foot"><span>EXP-101 · EXP-102 · EXP-103 · EXP-104 · EXP-108 · EXP-112 · EXP-201 · v1.8</span><span>ⓒ SCIENCE MOTION LAB</span></div>
   </div>
   <div class="corner"><button class="nb" id="hFull" aria-label="전체화면"><svg><use href="#i-full"/></svg></button></div>
   <div id="hfPip" aria-hidden="true"></div>

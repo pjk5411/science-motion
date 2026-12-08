@@ -19,7 +19,7 @@
    열전달 릴레이! (EXP-103) — 중1 과학 · 3단원 열
    1~2웨이브 [9과03-02] 전도·대류·복사 3대 포즈로 상황 카드 받아 내기
    3웨이브 [9과03-01] 손으로 열을 밀어 두 물체의 열평형 맞추기
-   - 전도: 양손목을 가슴 높이에 모아 빠르게 흔들기(진동)
+   - 전도: 손(한 손이든 두 손이든)을 위아래로 빠르게 흔들기(진동) — 높이 제한 없음
    - 대류: 스쿼트로 위아래 크게 움직이기(순환)
    - 복사: 양팔을 활짝 벌려 유지(Y·T자, 물질 없이 직접)
    ========================================================================== */
@@ -168,7 +168,7 @@ body.embed .hud-box{min-width:4.1rem}
     <h1>🔥 열전달 릴레이!</h1>
     <p class="sub">중1 과학 · 3단원 열</p>
     <div class="legend">
-      <span class="c"><i>〰</i>전도 · 손 흔들기</span>
+      <span class="c"><i>〰</i>전도 · 위아래로 흔들기</span>
       <span class="v"><i>↕</i>대류 · 스쿼트</span>
       <span class="r"><i>Y</i>복사 · 팔 벌리기</span>
     </div>
@@ -183,7 +183,7 @@ body.embed .hud-box{min-width:4.1rem}
     <button class="btn" id="goBtn">시작하기</button>
     <div class="row"><button class="chip ghost" id="resetBtn">기록 지우기</button></div>
     <p class="record" id="record"></p>
-    <p class="howto">내려오는 상황 카드에 맞는 포즈를 취하고, 마지막엔 열평형을 맞춰요!</p>
+    <p class="howto">내려오는 상황 카드에 맞는 포즈를 취하고, 마지막엔 열평형을 맞춰요!<br>1웨이브는 카드 색이 힌트, 2웨이브부터는 글을 읽고 골라요.</p>
   </div>
   <div class="corner">
     <button class="ibtn" id="sSound" aria-label="효과음"></button>
@@ -241,7 +241,7 @@ body.embed .hud-box{min-width:4.1rem}
 <div id="pauseOverlay" class="overlay hidden">
   <div class="panel glass">
     <h2>잠깐 멈춤</h2>
-    <p class="hint">전도는 진동, 대류는 순환, 복사는 직접! 두 물체는 결국 같은 온도가 돼요</p>
+    <p class="hint">전도는 손을 위아래로 빠르게(진동), 대류는 스쿼트(순환), 복사는 팔 벌리기(직접)! 두 물체는 결국 같은 온도가 돼요</p>
     <div class="row">
       <button class="btn" id="resumeBtn">계속하기</button>
       <button class="btn ghost" id="quitBtn">실험 나가기</button>
@@ -305,11 +305,11 @@ const PROFILES = {
 /* =====================================================================
    판정 기준  (모든 수치는 여기서만 고치면 됩니다)
    - 길이는 모두 '어깨너비(sw)'로 나눈 값이라 기기·거리와 상관없이 같게 판정합니다.
-   - 전도: 두 손목이 가슴 높이에 모여 있고, 손목 속도가 빠름(진동)
+   - 전도: 손목(한 손이든 두 손이든) 속도가 빠름(진동) — 손 높이·두 손 간격은 따지지 않음
    - 대류: 어깨 가운데가 서 있는 기준선보다 크게 내려감(스쿼트)
    - 복사: 두 손목 사이 거리가 어깨너비의 1.55배보다 넓고, 어깨 높이 이상
    ===================================================================== */
-const GAME_S = 45;             /* 한 판 45초 */
+const GAME_S = 50;             /* 한 판 50초 (웨이브1 18 + 웨이브2 16 + 웨이브3 16) */
 const LIVES = 3;               /* 하트 3개 */
 const INV_MS = 900;            /* 잃은 뒤 무적 */
 const HEART_GAP_MS = 450;      /* 하트가 한 번에 여러 개 빠지지 않게 */
@@ -321,9 +321,7 @@ const WRONG_HOLD = 1.7;        /* 오답 포즈를 이만큼 유지하면 하트
 const CARD_GAP = .42;          /* 다음 카드까지 쉬는 시간 */
 const RADI_SPAN = 1.55;        /* 복사: 두 손목 사이 / 어깨너비 */
 const RADI_UP = .22;           /* 복사: 손목이 어깨선보다 이만큼 위까지 */
-const COND_SPAN = .95;         /* 전도: 두 손목이 이만큼 가까이 */
-const COND_SPD = .9;           /* 전도: 손목 속도(어깨너비/초) */
-const COND_BAND = .46;         /* 전도: 가슴 높이 ±(몸통길이×이 값) */
+const COND_SPD = .9;           /* 전도: 손목 속도(어깨너비/초) — 손 높이·간격 제한 없음 */
 const CONV_ON = .13;           /* 대류: 어깨가 이만큼 내려가면 스쿼트 */
 const CONV_OFF = .085;         /* 대류: 이만큼 올라와야 풀림 (깜박임 방지) */
 const EQ_GAP = 3;              /* 열평형: 두 온도 차 ≤ 3°C */
@@ -332,14 +330,14 @@ const PUSH_V = .85;            /* 열을 미는 손 속도(어깨너비/초) */
 const HEAT_RATE = 11;          /* 미는 동안 1초에 옮겨 가는 온도(°C) */
 
 const WAVES = [
-  {at:0,  fall:4.4, name:'WAVE 1 · 전도·대류·복사'},
-  {at:14, fall:3.7, name:'WAVE 2 · 더 빨라져요!'},
-  {at:27, fall:0,   name:'WAVE 3 · 열평형 맞추기'}
+  {at:0,  fall:6.5, name:'WAVE 1 · 전도·대류·복사'},   /* 문장을 읽고 판단할 시간을 넉넉히 */
+  {at:18, fall:5.0, name:'WAVE 2 · 더 빨라져요!'},
+  {at:34, fall:0,   name:'WAVE 3 · 열평형 맞추기'}
 ];
 
 const CAT = {
   conduction:{key:'conduction', name:'전도', short:'손 흔들', col:'#fbbf24', icon:'〰',
-    how:'양손을 가슴 높이에 모아 빠르게 흔들어요'},
+    how:'손을 위아래로 빠르게 흔들어요'},
   convection:{key:'convection', name:'대류', short:'스쿼트', col:'#34d399', icon:'↕',
     how:'스쿼트로 위아래 크게 움직여요'},
   radiation:{key:'radiation', name:'복사', short:'팔 벌리기', col:'#c084fc', icon:'Y',
@@ -697,9 +695,9 @@ function updateBody(dt) {
   if (lW && rW && L.span > RADI_SPAN && upR) pose = 'radiation';
   else {
     if (L.depth > (L.pose === 'convection' ? CONV_OFF : CONV_ON)) pose = 'convection';
-    else if (lW && rW && L.span < COND_SPAN &&
-             Math.abs(lW.y - L.chest) < torso * COND_BAND && Math.abs(rW.y - L.chest) < torso * COND_BAND &&
-             L.motion > (L.pose === 'conduction' ? COND_SPD * .6 : COND_SPD)) pose = 'conduction';
+    /* 전도: 손 높이·두 손 간격은 보지 않고, 한 손이라도 빠르게 흔들리면 인정
+       (위아래로 크게 흔들어도 가슴 높이 범위를 벗어나 끊기지 않게) */
+    else if ((lW || rW) && L.motion > (L.pose === 'conduction' ? COND_SPD * .6 : COND_SPD)) pose = 'conduction';
   }
   if (pose !== L.pose) { L.pose = pose; L.poseSince = now; }
 }
@@ -798,25 +796,44 @@ function drawPoseStrip(o) {
   ctx.textBaseline = 'alphabetic';
 }
 
-/* ---------- 그리기: 상황 카드 (1~2웨이브) ---------- */
+/* ---------- 그리기: 상황 카드 (1~2웨이브) ----------
+   1웨이브: 전도(노랑)·대류(초록)·복사(보라) 색으로 힌트(카드 테두리·빛·점)
+   2웨이브부터: 색 힌트를 빼고 중립(슬레이트) 톤 — 글 내용을 읽고 원리로 구분 */
+const CARD_NEUTRAL = {line:'rgba(203,213,225,.55)', glow:'rgba(148,163,184,.28)', dot:'rgba(203,213,225,.85)', bg:'rgba(11,17,28,.95)'};
+function cardStyle(c) {
+  if (g.wave === 0 && c.cat) {                 /* 연습(prac)도 wave 0 이라 색 힌트 */
+    const col = CAT[c.cat].col;
+    return {line: col, glow: col, dot: col, bg: 'rgba(9,17,30,.95)'};
+  }
+  return CARD_NEUTRAL;
+}
 function drawSituationCard(o) {
   const c = g.card;
   if (!c) return;
   const w = Math.min(o.W * .82, 380), h = clamp(o.H * .145, 88, 132);
   const x = c.x, y = c.y;
-  const col = c.prac && c.cat ? CAT[c.cat].col : '#fb7185';
+  const st = cardStyle(c), col = st.line;
   ctx.save();
   ctx.globalAlpha = c.a == null ? 1 : c.a;
-  ctx.shadowColor = col; ctx.shadowBlur = c.dead ? 0 : 18;
+  ctx.shadowColor = st.glow; ctx.shadowBlur = c.dead ? 0 : 18;
   roundRect(x - w / 2, y - h / 2, w, h, 16);
-  ctx.fillStyle = c.dead ? 'rgba(40,10,18,.94)' : 'rgba(9,17,30,.95)'; ctx.fill();
+  ctx.fillStyle = c.dead ? 'rgba(40,10,18,.94)' : st.bg; ctx.fill();
   ctx.shadowBlur = 0;
   ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.stroke();
-  /* 위쪽 이름표 */
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillStyle = col; ctx.font = FONT(clamp(w * .035, 9.5, 14));
-  ctx.fillText(c.prac && c.cat ? `연습 · 정답은 ${CAT[c.cat].name}` : '열전달 상황 · 어떤 열전달일까요?', x, y - h / 2 + 17);
+  /* 위쪽 이름표 (+ 1웨이브에는 색 점 하나로 힌트) */
+  const label = c.prac && c.cat ? `연습 · 정답은 ${CAT[c.cat].name}` : '열전달 상황 · 어떤 열전달일까요?';
+  const lfs = clamp(w * .035, 9.5, 14);
+  ctx.textBaseline = 'middle';
+  ctx.font = FONT(lfs);
+  const lw = ctx.measureText(label).width, dotR = clamp(w * .013, 3, 5.5);
+  const lx = x - (lw + dotR * 2 + 6) / 2, ly = y - h / 2 + 17;
+  ctx.textAlign = 'left';
+  ctx.fillStyle = st.dot;
+  ctx.beginPath(); ctx.arc(lx + dotR, ly, dotR, 0, 7); ctx.fill();
+  ctx.fillStyle = col;
+  ctx.fillText(label, lx + dotR * 2 + 6, ly);
   /* 상황 문구 */
+  ctx.textAlign = 'center';
   const maxW = w - 22;
   let fs = clamp(w * .085, 14, 30);
   const lines = fitCardText(c.sit, maxW, fs);
@@ -1115,7 +1132,7 @@ function startGame() {
   Tutorial.show({
     title: '열전달 릴레이 · 연습',
     steps: [
-      {demo: 'heatConduction', name: '전도 — 손 흔들기', text: '고체 속에서 열은 진동으로 전달돼요. 양손을 가슴 높이에 모아 빠르게 흔들어요'},
+      {demo: 'heatConduction', name: '전도 — 손 흔들기', text: '고체 속에서 열은 진동으로 전달돼요. 손을 위아래로 크게 빠르게 흔들어요'},
       {demo: 'heatConvection', name: '대류 — 스쿼트', text: '액체·기체가 순환해요. 스쿼트처럼 위아래로 크게 움직여요'},
       {demo: 'heatRadiation', name: '복사 — 팔 벌리기', text: '물질 없이 바로 전달돼요. 양팔을 활짝 벌려 잠깐 유지해요'},
       {demo: 'heatBalance', name: '열평형 — 온도 맞추기', text: '뜨거운 물체의 열을 차가운 쪽으로 밀어 넘기고, 두 온도가 같아지면 손을 멈춰요'}

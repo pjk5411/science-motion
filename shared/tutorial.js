@@ -413,11 +413,11 @@
       return j;
     },
     /* ---------- 열전달 릴레이: 전도(진동) · 대류(순환) · 복사(직접) · 열평형 ---------- */
-    heatConduction: function (t, c) {                 /* 두 손목을 가슴 높이에 모아 빠르게 흔들기 */
-      var j = base(), w = Math.sin(t * 22), w2 = Math.cos(t * 22);
-      j.le = [-.6, -1.08]; j.re = [.6, -1.08];
-      j.lw = [-.14 + .12 * w, -.66 + .05 * w2];
-      j.rw = [.14 + .12 * w, -.66 - .05 * w2];
+    heatConduction: function (t, c) {                 /* 손을 위아래로 크게 빠르게 흔들기 */
+      var j = base(), w = Math.sin(t * 12), w2 = Math.cos(t * 12);
+      j.le = [-.72, -1.15]; j.re = [.72, -1.15];
+      j.lw = [-.62 + .08 * w2, -1.15 + .72 * w];
+      j.rw = [.62 - .08 * w2, -1.15 - .72 * w];
       c.heatJit = .5 + .5 * Math.abs(w);
       c.check = Math.abs(w) > .8;
       return j;
