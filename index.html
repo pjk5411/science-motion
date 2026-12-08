@@ -20,7 +20,7 @@
   --txt:#e2e8f0; --dim:#94a3b8; --dim2:#64748b;
   --cy:#38bdf8; --em:#34d399; --am:#fbbf24; --pu:#c084fc;
   --sat:env(safe-area-inset-top); --sab:env(safe-area-inset-bottom);
-  --chromeh:2.5rem;          /* 게임 위쪽 도구 바 높이 (핸즈프리일 때 조금 커짐) */
+  --chromeh:3rem;            /* 게임 위쪽 도구 바 높이 (핸즈프리일 때 조금 커짐) */
   --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -157,8 +157,19 @@ h1 span{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.22e
   font-size:11.5px;line-height:1.6;color:#a7f3d0;word-break:keep-all;display:none}
 .hfnote.on{display:block}
 .hfnote b{color:var(--am);font-weight:800}
-body.hf-on{--chromeh:3.1rem}
-body.hf-on #home{width:2.4rem;height:2.4rem}
+body.hf-on{--chromeh:3.35rem}          /* 핸즈프리: 🏠 띠를 48px 이상으로 넉넉히 */
+body.hf-on #home{width:2.75rem;height:2.75rem}
+body.hf-on #home svg{width:23px;height:23px}
+/* 핸즈프리 자동 스크롤 인디케이터 (화면 상·하단 가장자리) */
+.hfscroll{position:fixed;left:50%;transform:translateX(-50%);z-index:8;pointer-events:none;
+  display:flex;align-items:center;gap:6px;padding:5px 14px;border-radius:999px;
+  background:rgba(6,9,17,.82);border:1px solid rgba(56,189,248,.40);color:#bfe6ff;
+  font:800 11.5px/1 -apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;letter-spacing:.05em;
+  opacity:0;transition:opacity .22s,box-shadow .22s,border-color .22s;white-space:nowrap}
+#scTop{top:calc(6px + var(--sat))}
+#scBot{bottom:calc(8px + var(--sab))}
+.hfscroll.avail{opacity:.45}
+.hfscroll.hot{opacity:1;border-color:rgba(56,189,248,.9);color:#e0f2fe;box-shadow:0 0 18px rgba(56,189,248,.45)}
 .foot{margin-top:16px;display:flex;justify-content:space-between;gap:8px;font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;color:var(--dim2)}
 
 /* 오른쪽 아래 전체화면 */
@@ -173,7 +184,7 @@ body.hf-on #home{width:2.4rem;height:2.4rem}
 #stage{position:fixed;inset:0;display:none;background:#060911;z-index:20}
 #stage.on{display:block}
 #chrome{position:absolute;left:0;right:0;top:0;z-index:30;display:flex;align-items:center;gap:8px;
-  height:calc(var(--chromeh) + var(--sat));padding:calc(.25rem + var(--sat)) .5rem .25rem;
+  height:calc(var(--chromeh) + var(--sat));min-height:48px;padding:calc(.25rem + var(--sat)) .5rem .25rem;
   background:rgba(6,9,17,.97);border-bottom:1px solid rgba(148,163,184,.22)}
 #home{flex:0 0 auto;width:1.9rem;height:1.9rem;opacity:.95}
 #frame{position:absolute;left:0;top:calc(var(--chromeh) + var(--sat));width:100%;
@@ -229,7 +240,7 @@ body.hf-on #home{width:2.4rem;height:2.4rem}
       <span class="ic">🖐️</span>
       <span class="tx"><b>핸즈프리 카메라 켜기</b><small>한 번만 눌러 두면 게임을 열고 닫아도 카메라가 계속 켜져 있어요</small></span>
     </button>
-    <p class="hfnote" id="hfNote">손을 화면 위에 <b>1.3초</b> 세우면 그 버튼이 눌려요. 게임 안에서는 위쪽 <b>🏠</b>로 나오면 돼요.</p>
+    <p class="hfnote" id="hfNote">손을 화면 위에 <b>1.3초</b> 세우면 그 버튼이 눌려요. 허브에서는 손을 <b>위·아래 끝</b>에 두면 화면이 스크롤되고, 게임 안에서는 손을 위로 쭉 들어 <b>🏠</b>에서 1.3초 멈추면 나와요.</p>
 
     <div class="strip">
       <div class="stat on"><b id="stReady">4</b><small>READY</small></div>
@@ -250,10 +261,12 @@ body.hf-on #home{width:2.4rem;height:2.4rem}
 
     <p class="note"><b>NEW</b> 실험은 계속 늘어나요 · 오른쪽 아래 <b>전체화면</b>을 누르면 교실 TV에서도 크게 실험할 수 있어요<br>
       카메라 영상은 <b>기기 안에서만</b> 처리되고 어디에도 저장·전송되지 않아요</p>
-    <div class="foot"><span>EXP-101 · EXP-102 · EXP-103 · EXP-104 · EXP-108 · EXP-112 · EXP-201 · v1.6</span><span>ⓒ SCIENCE MOTION LAB</span></div>
+    <div class="foot"><span>EXP-101 · EXP-102 · EXP-103 · EXP-104 · EXP-108 · EXP-112 · EXP-201 · v1.7</span><span>ⓒ SCIENCE MOTION LAB</span></div>
   </div>
   <div class="corner"><button class="nb" id="hFull" aria-label="전체화면"><svg><use href="#i-full"/></svg></button></div>
   <div id="hfPip" aria-hidden="true"></div>
+  <div class="hfscroll" id="scTop" aria-hidden="true">▲ 위로</div>
+  <div class="hfscroll" id="scBot" aria-hidden="true">▼ 더 보기</div>
 </main>
 
 <div id="stage">
@@ -393,6 +406,7 @@ function openGame(d, push) {
   if (push) history.pushState({ g: d }, '', '#' + d);
   hubY = window.scrollY || el.scrollTop || 0;
   el.style.overflow = 'hidden';        /* body 대신 html 을 잠가야 돌아왔을 때 위치가 어긋나지 않음 */
+  setTimeout(publishBand, 0);           /* 게임 위 띠 기준으로 🏠 커서/게임 커서 경계 갱신 */
 }
 function closeGame(push) {
   frame.src = 'about:blank';            /* 게임만 닫음 · 핸즈프리 카메라는 허브가 계속 들고 있음 */
@@ -400,6 +414,8 @@ function closeGame(push) {
   if (push) history.pushState({}, '', location.pathname + location.search);
   el.style.overflow = '';
   window.scrollTo(0, hubY);
+  setTimeout(publishBand, 0);
+  setTimeout(paintScrollHints, 0);
 }
 $('#home').addEventListener('click', () => closeGame(true));
 window.addEventListener('popstate', () => {
@@ -443,6 +459,8 @@ function hfPaint() {
   hfPip.classList.toggle('on', hfOn);
   hfNote.classList.toggle('on', hfOn);
   document.body.classList.toggle('hf-on', hfOn);
+  setTimeout(publishBand, 0);            /* 띠 높이가 바뀌었을 수 있음 */
+  setTimeout(paintScrollHints, 0);
 }
 
 async function hfToggle() {
@@ -474,22 +492,90 @@ async function hfToggle() {
 }
 hfBtn.addEventListener('click', hfToggle);
 
-/* ---------- 공중 손 커서: 허브(카드·필터·전체화면) + 게임 안 상단 🏠 ---------- */
+/* ---------- 공중 손 커서: 허브(카드·필터·전체화면) + 게임 안 상단 🏠 ----------
+   허브 커서와 게임(iframe) 커서는 같은 gain 을 써서 같은 손 위치면 같은 자리에 옵니다.
+   게임이 열려 있을 때는 허브 커서가 위쪽 띠(🏠 줄) 안에서만 뜨고, 그동안 게임 커서는
+   bandTipY 로 스스로 숨습니다 → 화면에 원이 두 개 동시에 뜨지 않습니다. */
+const GAIN = [1.5, 1.55];               /* 허브·게임 공통 */
+const BAND_HYST = 12;                   /* 띠 경계 히스테리시스(px) */
+const BAND_TAIL = 40;                   /* 띠 아래 여유(px): 커서가 먼저 보이고 🏠로 올라가기 쉽게 */
+const hcBottom = () => $('#chrome').getBoundingClientRect().bottom;
+
+/* 게임 커서가 숨어야 하는 경계를 '손 좌표(t.y)'로 알려줌 (양쪽이 같은 기준을 쓰도록) */
+function publishBand() {
+  const H = window.innerHeight || 1;
+  const on = stage.classList.contains('on');
+  const h = window.__SM_HOST__;
+  if (!h) return;
+  if (!on || !hfOn) { h.bandTipY = 0; h.chromeHovered = false; return; }
+  /* 화면 y = (.5 + (t.y-.5)*gain) * H  →  t.y 로 되돌리기 (히스테리시스 + 여유 포함) */
+  const px = hcBottom() + BAND_TAIL + BAND_HYST + 6;
+  const ty = .5 + ((px / H) - .5) / GAIN[1];
+  h.bandTipY = Math.max(.02, Math.min(.95, ty));
+}
+window.addEventListener('resize', publishBand);
+window.addEventListener('orientationchange', () => setTimeout(publishBand, 120));
+
+/* ---------- 핸즈프리 자동 스크롤 (허브: 손을 화면 위·아래 가장자리에) ---------- */
+const scTop = $('#scTop'), scBot = $('#scBot');
+const SC_ZONE = .14;                    /* 화면 상·하단 14% */
+const SC_MAX = 12;                      /* 프레임당 최대 이동(px) */
+let scDir = 0, scAt = 0, scPaint = 0;
+function scrollable() {
+  const d = document.scrollingElement || el;
+  const y = window.scrollY || d.scrollTop || 0;
+  return { up: y > 6, down: y + window.innerHeight < d.scrollHeight - 6 };
+}
+function paintScrollHints() {
+  const a = scrollable(), open = hfOn && !stage.classList.contains('on');
+  const up = open && a.up, dn = open && a.down;
+  scTop.classList.toggle('avail', up);
+  scBot.classList.toggle('avail', dn);
+  scTop.classList.toggle('hot', up && scDir === -1);
+  scBot.classList.toggle('hot', dn && scDir === 1);
+}
+function handScroll(st) {
+  if (stage.classList.contains('on')) { if (scDir) { scDir = 0; paintScrollHints(); } return; }
+  const H = window.innerHeight, zone = H * SC_ZONE;
+  let dir = 0, depth = 0;
+  if (st.y > H - zone) { dir = 1; depth = (st.y - (H - zone)) / zone; }
+  else if (st.y < zone) { dir = -1; depth = (zone - st.y) / zone; }
+  /* 가장자리의 고정 버튼(전체화면) 위에 손이 있으면 스크롤 대신 그 버튼을 노림 */
+  if (dir) {
+    try {
+      const u = document.elementFromPoint(st.x, st.y);
+      if (u && u.closest && u.closest('#hFull')) dir = 0;
+    } catch (e) {}
+  }
+  if (dir) {
+    const before = window.scrollY || 0;
+    window.scrollBy(0, dir * (2.5 + (SC_MAX - 2.5) * Math.min(1, depth)));
+    if ((window.scrollY || 0) !== before) scAt = performance.now();
+  }
+  const now = performance.now();
+  if (dir !== scDir || now - scPaint > 180) { scDir = dir; scPaint = now; paintScrollHints(); }
+}
+
 const HC = window.HandCursor ? HandCursor.attach({
   poses: () => (window.__SM_HOST__ && __SM_HOST__.active) ? __SM_HOST__.latestPose : null,
   active: () => hfOn && !!window.__SM_HOST__ && __SM_HOST__.active,
   target: () => stage.classList.contains('on')
     ? '#chrome button'
     : '.card[data-g], .chip, #hfBtn, #hFull',
+  /* 게임이 열렸을 때는 위쪽 🏠 띠에서만 보임 (그 아래는 게임 iframe 커서가 담당) */
   region: () => stage.classList.contains('on')
-    ? (() => { const r = $('#chrome').getBoundingClientRect(); return { top: 0, bottom: r.bottom }; })()
+    ? { top: 0, bottom: hcBottom() + BAND_TAIL }
     : null,
-  /* 게임 중에는 위쪽 🏠 한 곳만 노리므로 손을 조금만 들어도 닿게 상하를 넓게 */
-  gain: () => stage.classList.contains('on') ? [1.6, 2.6] : [1.5, 1.35],
+  regionHyst: BAND_HYST,
+  /* 스크롤 중이거나 손이 가장자리 스크롤 구역에 있는 동안엔 버튼을 누르지 않음 */
+  scrolling: () => scDir !== 0 || performance.now() - scAt < 420,
+  onStep: handScroll,
+  gain: GAIN,
   dwell: 1300
 }) : null;
 
 hfPaint();
+publishBand();
 </script>
 </body>
 </html>
