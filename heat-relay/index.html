@@ -318,7 +318,8 @@ const COMBO_PTS = 20;          /* 콤보 1당 보너스 (최대 8콤보) */
 const HOLD_OK = .45;           /* 포즈를 이만큼 유지하면 성공 */
 const HOLD_OK_2 = .5;          /* 2웨이브는 조금 더 길게 */
 const WRONG_HOLD = 1.7;        /* 오답 포즈를 이만큼 유지하면 하트 −1 */
-const CARD_GAP = .42;          /* 다음 카드까지 쉬는 시간 */
+const CARD_GAP = .65;          /* 다음 카드까지 쉬는 시간 (잔여 동작이 가라앉을 여유) */
+const GRACE = .5;              /* 새 카드 직후 이만큼은 판정하지 않음 (이전 동작의 잔여 속도/자세 무시) */
 const RADI_SPAN = 1.55;        /* 복사: 두 손목 사이 / 어깨너비 */
 const RADI_UP = .22;           /* 복사: 손목이 어깨선보다 이만큼 위까지 */
 const COND_SPD = .9;           /* 전도: 손목 속도(어깨너비/초) — 손 높이·간격 제한 없음 */
@@ -1265,6 +1266,9 @@ function spawnCard(forcedCat) {
 }
 function holdTick(dt, prac) {
   const c = g.card; if (!c || c.dead) return;
+  /* 새 카드가 나온 직후: 앞 카드의 잔여 손 속도·자세가 남아 있어도
+     성공/오답을 쌓지 않고 잠깐 대기 (연습 모드도 동일) */
+  if (c.age < GRACE) { g.hold = 0; g.wrong = 0; return; }
   const need = (g.wave >= 1 && !prac) ? HOLD_OK_2 : HOLD_OK;
   if (L.pose === c.cat) {
     g.hold += dt; g.wrong = Math.max(0, g.wrong - dt * 1.6);
@@ -1521,6 +1525,9 @@ if (TEST) {
     combo: () => g.combo,
     card: () => g.card ? {cat: g.card.cat, sit: g.card.sit, y: Math.round(g.card.y), end: Math.round(LO.cardEnd)} : null,
     hold: () => Math.round(g.hold * 100) / 100,
+    wrong: () => Math.round(g.wrong * 100) / 100,
+    age: () => g.card ? Math.round(g.card.age * 100) / 100 : null,
+    pracOk: () => g.prac ? g.prac.ok : null,
     temps: () => ({th: Math.round(g.eq.th * 10) / 10, tc: Math.round(g.eq.tc * 10) / 10, hold: Math.round(g.eq.holdT * 100) / 100, done: g.eq.done}),
     log: () => g.log,
     layout: () => ({...LO}),
