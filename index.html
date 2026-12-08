@@ -540,11 +540,12 @@ function handScroll(st) {
   let dir = 0, depth = 0;
   if (st.y > H - zone) { dir = 1; depth = (st.y - (H - zone)) / zone; }
   else if (st.y < zone) { dir = -1; depth = (zone - st.y) / zone; }
-  /* 가장자리의 고정 버튼(전체화면) 위에 손이 있으면 스크롤 대신 그 버튼을 노림 */
+  /* 가장자리의 고정 버튼(전체화면)·필터 칩 위에 손이 있으면 스크롤 대신 그 버튼을 노림
+     (필터 칩은 위에 붙어 있어 가장자리 구역에 들어올 때가 있음) */
   if (dir) {
     try {
       const u = document.elementFromPoint(st.x, st.y);
-      if (u && u.closest && u.closest('#hFull')) dir = 0;
+      if (u && u.closest && u.closest('#hFull, .chip')) dir = 0;
     } catch (e) {}
   }
   if (dir) {
