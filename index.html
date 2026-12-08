@@ -242,7 +242,7 @@ body.hf-on #home svg{width:23px;height:23px}
       <span class="ic">🖐️</span>
       <span class="tx"><b>핸즈프리 카메라 켜기</b><small>한 번만 눌러 두면 게임을 열고 닫아도 카메라가 계속 켜져 있어요</small></span>
     </button>
-    <p class="hfnote" id="hfNote">손을 화면 위에 <b>1.3초</b> 세우면 그 버튼이 눌려요. 허브에서는 손을 <b>위·아래 끝</b>에 두면 화면이 스크롤되고, 게임 안에서는 손을 위로 쭉 들어 <b>🏠</b>에서 1.3초 멈추면 나와요.</p>
+    <p class="hfnote" id="hfNote">손을 화면 위에 <b>2.2초</b> 세우면 그 버튼이 눌려요. 허브에서는 손을 <b>위·아래 끝</b>에 두면 화면이 스크롤되고, 게임 안에서는 손을 위로 쭉 들어 <b>🏠</b>에서 2.2초 멈추면 나와요.</p>
 
     <div class="strip">
       <div class="stat on"><b id="stReady">4</b><small>READY</small></div>
@@ -481,7 +481,7 @@ async function hfToggle() {
     const un = __SM_HOST__.subscribe(() => {
       if (said) return;
       said = true;
-      toast('몸 인식 완료! 손을 화면 위에 1.3초 세워 보세요');
+      toast('몸 인식 완료! 손을 화면 위에 2.2초 세워 보세요');
       un();
     });
     toast('카메라를 켰어요. 이제 손으로 실험을 골라 보세요');
@@ -574,7 +574,7 @@ const HC = window.HandCursor ? HandCursor.attach({
   scrolling: () => scDir !== 0 || performance.now() - scAt < 420,
   onStep: handScroll,
   gain: GAIN,
-  dwell: 1300
+  dwell: 2200
 }) : null;
 
 hfPaint();
